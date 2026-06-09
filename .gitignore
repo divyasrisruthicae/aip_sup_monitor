@@ -1,0 +1,9 @@
+config.py
+*.pyc
+__pycache__/
+.venv/
+.venv.zip
+reports/
+snapshots/
+*.xlsx
+.DS_Store
