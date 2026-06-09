@@ -1,0 +1,762 @@
+{
+  "2026AIC-H23-26": {
+    "doc_id": "2026AIC-H23-26",
+    "title": "H23/26 [2026 AIC] - RAAF Williamtown (YWLM) ATC Reduced Operating Hours",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h23.pdf",
+    "published_date": "2026-05-21",
+    "effective_date": "2026-05-21",
+    "valid_from": "2026-05-21",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H21-26": {
+    "doc_id": "2026AIC-H21-26",
+    "title": "H21/26 [2026 AIC] - Gold Coast Aerodrome (YBCG) Closure Due to Terminal Crane Activity",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h21.pdf",
+    "published_date": "2026-04-22",
+    "effective_date": "2026-05-11",
+    "valid_from": "2026-04-22",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H20-26": {
+    "doc_id": "2026AIC-H20-26",
+    "title": "H20/26 [2026 AIC] - Cloud Height Reporting Bias at Identified Aerodromes",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h20.pdf",
+    "published_date": "2026-04-21",
+    "effective_date": "2026-04-21",
+    "valid_from": "2026-04-21",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H18-26": {
+    "doc_id": "2026AIC-H18-26",
+    "title": "H18/26 [2026 AIC] - Sunshine Coast Aerodrome (YBSU) Terminal Upgrade (Project Horizon)",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h18.pdf",
+    "published_date": "2026-04-09",
+    "effective_date": "2026-04-13",
+    "valid_from": "2026-04-09",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H15-26": {
+    "doc_id": "2026AIC-H15-26",
+    "title": "H15/26 [2026 AIC] - Essendon Aerodrome (YMEN) Visual Identification Hazard",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h15.pdf",
+    "published_date": "2026-04-07",
+    "effective_date": "2026-04-07",
+    "valid_from": "2026-04-07",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H14-26": {
+    "doc_id": "2026AIC-H14-26",
+    "title": "H14/26 [2026 AIC] - Melbourne Aerodrome (YMML) Taxiway Alpha Reconstruction",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h14.pdf",
+    "published_date": "2026-03-23",
+    "effective_date": "2026-03-23",
+    "valid_from": "2026-03-23",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H13-26": {
+    "doc_id": "2026AIC-H13-26",
+    "title": "H13/26 [2026 AIC] - Perth Aerodrome (YPPH) Airfield Pavement Renewal Project",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h13.pdf",
+    "published_date": "2026-03-26",
+    "effective_date": "2026-05-01",
+    "valid_from": "2026-03-26",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H12-26": {
+    "doc_id": "2026AIC-H12-26",
+    "title": "H12/26 [2026 AIC] - NAIPS Area Briefing Updates",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h12.pdf",
+    "published_date": "2026-03-10",
+    "effective_date": "2026-05-14",
+    "valid_from": "2026-03-10",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H11-26": {
+    "doc_id": "2026AIC-H11-26",
+    "title": "H11/26 [2026 AIC] - Perth Aerodrome (YPPH) Runway 24 Instrument Landing System (ILS) Unavailable",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h11.pdf",
+    "published_date": "2026-02-20",
+    "effective_date": "2026-02-20",
+    "valid_from": "2026-02-20",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H10-26": {
+    "doc_id": "2026AIC-H10-26",
+    "title": "H10/26 [2026 AIC] - Phraseology for Use During Temporarily Reduced Runway Length Operations",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h10.pdf",
+    "published_date": "2026-02-19",
+    "effective_date": "2026-03-19",
+    "valid_from": "2026-02-19",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H07-26": {
+    "doc_id": "2026AIC-H07-26",
+    "title": "H07/26 [2026 AIC] - Melbourne Aerodrome (YMML) Runway 09/27 Overlay Project",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h07.pdf",
+    "published_date": "2026-01-30",
+    "effective_date": "2026-01-30",
+    "valid_from": "2026-01-30",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H03-26": {
+    "doc_id": "2026AIC-H03-26",
+    "title": "H03/26 [2026 AIC] - Perth Aerodrome (YPPH) - Central Domestic Apron Expansion (New Aircraft Parking Positions)",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h03.pdf",
+    "published_date": "2025-01-13",
+    "effective_date": "2026-01-27",
+    "valid_from": "2025-01-13",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026AIC-H01-26": {
+    "doc_id": "2026AIC-H01-26",
+    "title": "H01/26 [2026 AIC] - Perth Aerodrome (YPPH) 2026 Runway Maintenance Arrangements",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a26-h01.pdf",
+    "published_date": "2025-10-27",
+    "effective_date": "2026-01-02",
+    "valid_from": "2025-10-27",
+    "valid_to": "",
+    "group": "2026 AIC"
+  },
+  "2026SUP-H72-26": {
+    "doc_id": "2026SUP-H72-26",
+    "title": "H72/26 [2026 SUP] - Latrobe Valley (YLTV) Aerodrome Amended Approach Procedure",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h72.pdf",
+    "published_date": "2026-05-20",
+    "effective_date": "2026-07-09",
+    "valid_from": "2026-05-20",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H70-26": {
+    "doc_id": "2026SUP-H70-26",
+    "title": "H70/26 [2026 SUP] - Townsville/Townsville INTL Aerodrome (YBTL) RWY 01/19 Extension, Stages 1A, 2 and 4A Operational Restrictions",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h70.pdf",
+    "published_date": "2026-05-13",
+    "effective_date": "2026-05-13",
+    "valid_from": "2026-05-13",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H68-26": {
+    "doc_id": "2026SUP-H68-26",
+    "title": "H68/26 [2026 SUP] - Military Exercise Aces Bravo and Diamond Storm, Northern Territory, 26 May-25 June 2026",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h68.pdf",
+    "published_date": "2026-05-12",
+    "effective_date": "2026-05-26",
+    "valid_from": "2026-05-12",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H65-26": {
+    "doc_id": "2026SUP-H65-26",
+    "title": "H65/26 [2026 SUP] - Corrections to ERSA Images, Effective 09 July 2026",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h65.pdf",
+    "published_date": "2026-05-14",
+    "effective_date": "2026-07-09",
+    "valid_from": "2026-05-14",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H64-26": {
+    "doc_id": "2026SUP-H64-26",
+    "title": "H64/26 [2026 SUP] - Military Activity, Northern Territory, 01-20 June 2026",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h64.pdf",
+    "published_date": "2026-05-07",
+    "effective_date": "2026-06-01",
+    "valid_from": "2026-05-07",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H63-26": {
+    "doc_id": "2026SUP-H63-26",
+    "title": "H63/26 [2026 SUP] - Sydney/Nancy-Bird Walton Aerodrome (YSWS) Obstacle Infringements",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h63.pdf",
+    "published_date": "2026-05-13",
+    "effective_date": "2026-07-09",
+    "valid_from": "2026-05-13",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H62-26": {
+    "doc_id": "2026SUP-H62-26",
+    "title": "H62/26 [2026 SUP] - Melbourne/Moorabbin Aerodrome (YMMB) Obstacle Infringements",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h62.pdf",
+    "published_date": "2026-05-05",
+    "effective_date": "2026-05-05",
+    "valid_from": "2026-05-05",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H61-26": {
+    "doc_id": "2026SUP-H61-26",
+    "title": "H61/26 [2026 SUP] - Military Low Flying Training TDA ‘PICKLE’, Western Australia, 25 May-06 November 2026",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h61.pdf",
+    "published_date": "2026-04-30",
+    "effective_date": "2026-05-25",
+    "valid_from": "2026-04-30",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H55-26": {
+    "doc_id": "2026SUP-H55-26",
+    "title": "H55/26 [2026 SUP] - Uungula (New South Wales) Wind Farm Construction",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h55.pdf",
+    "published_date": "2026-04-22",
+    "effective_date": "2026-05-01",
+    "valid_from": "2026-04-22",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H54-26": {
+    "doc_id": "2026SUP-H54-26",
+    "title": "H54/26 [2026 SUP] - Amendments to Designated Airspace Handbook (DAH) Effective 09 July 2026",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h54.pdf",
+    "published_date": "2026-04-16",
+    "effective_date": "2026-07-09",
+    "valid_from": "2026-04-16",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H52-26": {
+    "doc_id": "2026SUP-H52-26",
+    "title": "H52/26 [2026 SUP] - Amendments to AIP Book, GEN 3.4",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h52.pdf",
+    "published_date": "2026-04-08",
+    "effective_date": "2026-07-09",
+    "valid_from": "2026-04-08",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H51-26": {
+    "doc_id": "2026SUP-H51-26",
+    "title": "H51/26 [2026 SUP] - Darwin Aerodrome (YPDN) Coordinator – Procedures for Military Exercises, 26 MAY - 07 AUG 2026",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h51.pdf",
+    "published_date": "2026-04-08",
+    "effective_date": "2026-05-26",
+    "valid_from": "2026-04-08",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H50-26": {
+    "doc_id": "2026SUP-H50-26",
+    "title": "H50/26 [2026 SUP] - Brisbane Aerodrome (YBBN) DAP Amendments to RWY 01L and RWY 01R",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h50.pdf",
+    "published_date": "2026-05-13",
+    "effective_date": "2026-07-09",
+    "valid_from": "2026-05-13",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H48-26": {
+    "doc_id": "2026SUP-H48-26",
+    "title": "H48/26 [2026 SUP] - Melbourne Aerodrome (YMML) Taxiway Alpha Recommissioning",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h48.pdf",
+    "published_date": "2026-04-02",
+    "effective_date": "2026-04-02",
+    "valid_from": "2026-04-02",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H45-26": {
+    "doc_id": "2026SUP-H45-26",
+    "title": "H45/26 [2026 SUP] - Perth Aerodrome (YPPH) Terminal 2 Apron - New Aircraft Parking and Link 8 Extension",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h45.pdf",
+    "published_date": "2026-04-23",
+    "effective_date": "2026-06-10",
+    "valid_from": "2026-04-23",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H43-26": {
+    "doc_id": "2026SUP-H43-26",
+    "title": "H43/26 [2026 SUP] - Moonee Valley Racecourse VFR Reporting Point Visual Change",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h43.pdf",
+    "published_date": "2026-04-07",
+    "effective_date": "2026-04-07",
+    "valid_from": "2026-04-07",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H38-26": {
+    "doc_id": "2026SUP-H38-26",
+    "title": "H38/26 [2026 SUP] - Sydney/Nancy-Bird Walton Aerodrome (YSWS) ERSA FAC and RDS",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h38.pdf",
+    "published_date": "2026-03-10",
+    "effective_date": "2026-07-09",
+    "valid_from": "2026-03-10",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H36-26": {
+    "doc_id": "2026SUP-H36-26",
+    "title": "H36/26 [2026 SUP] - New Aircraft Radio Altimeter Requirements",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h36.pdf",
+    "published_date": "2026-03-17",
+    "effective_date": "2026-04-01",
+    "valid_from": "2026-03-17",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H31-26": {
+    "doc_id": "2026SUP-H31-26",
+    "title": "H31/26 [2026 SUP] - Townsville/Townsville INTL Aerodrome (YBTL) DAP for Temporary Displaced Threshold RWY 19 -  Stage 2",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h31.pdf",
+    "published_date": "2026-02-20",
+    "effective_date": "2026-02-20",
+    "valid_from": "2026-02-20",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H29-26": {
+    "doc_id": "2026SUP-H29-26",
+    "title": "H29/26 [2026 SUP] - Sunshine Coast Aerodrome (YBSU) Gateway South Precinct Development",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h29.pdf",
+    "published_date": "2026-02-23",
+    "effective_date": "2026-03-27",
+    "valid_from": "2026-02-23",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H28-26": {
+    "doc_id": "2026SUP-H28-26",
+    "title": "H28/26 [2026 SUP] - Wilkins Runway (YWKS) Revised Procedures",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h28.pdf",
+    "published_date": "2026-02-18",
+    "effective_date": "2026-02-18",
+    "valid_from": "2026-02-18",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H26-26": {
+    "doc_id": "2026SUP-H26-26",
+    "title": "H26/26 [2026 SUP] - Carmody's Hill (South Australia) Wind Farm Construction",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h26.pdf",
+    "published_date": "2026-02-19",
+    "effective_date": "2026-03-17",
+    "valid_from": "2026-02-19",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H25-26": {
+    "doc_id": "2026SUP-H25-26",
+    "title": "H25/26 [2026 SUP] - Amendments to Designated Airspace Handbook (DAH) Effective 19 March 2026",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h25.pdf",
+    "published_date": "2026-02-12",
+    "effective_date": "2026-03-19",
+    "valid_from": "2026-02-12",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H24-26": {
+    "doc_id": "2026SUP-H24-26",
+    "title": "H24/26 [2026 SUP] - Albury Aerodrome (YMAY) Commencement of Operations of TWY A Extension",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h24.pdf",
+    "published_date": "2026-02-13",
+    "effective_date": "2026-04-09",
+    "valid_from": "2026-02-13",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H20-26": {
+    "doc_id": "2026SUP-H20-26",
+    "title": "H20/26 [2026 SUP] - Sydney/Nancy-Bird Walton Aerodrome (YSWS) New Instrument Approach Procedures",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h20.pdf",
+    "published_date": "2026-02-23",
+    "effective_date": "2026-07-09",
+    "valid_from": "2026-02-23",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H18-26": {
+    "doc_id": "2026SUP-H18-26",
+    "title": "H18/26 [2026 SUP] - Perth Airport (YPPH) Amendments to Predictable Sequencing Trial Expansion",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h18.pdf",
+    "published_date": "2026-02-04",
+    "effective_date": "2026-02-04",
+    "valid_from": "2026-02-04",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H14-26": {
+    "doc_id": "2026SUP-H14-26",
+    "title": "H14/26 [2026 SUP] - TRA 'Woolgangi', South Australia 02 February - 30 June 2026",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h14.pdf",
+    "published_date": "2026-01-23",
+    "effective_date": "2026-02-02",
+    "valid_from": "2026-01-23",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H11-26": {
+    "doc_id": "2026SUP-H11-26",
+    "title": "H11/26 [2026 SUP] - Darwin Aerodrome (YPDN) VFR Coded Clearances and VFR Routes",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h11.pdf",
+    "published_date": "2026-01-28",
+    "effective_date": "2026-02-19",
+    "valid_from": "2026-01-28",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H09-26": {
+    "doc_id": "2026SUP-H09-26",
+    "title": "H09/26 [2026 SUP] - Perth Aerodrome (YPPH) Amended Arrival and Approach Procedures",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h09.pdf",
+    "published_date": "2026-02-04",
+    "effective_date": "2026-03-19",
+    "valid_from": "2026-02-04",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H04-26": {
+    "doc_id": "2026SUP-H04-26",
+    "title": "H04/26 [2026 SUP] - Townsville/Townsville INTL Aerodrome (YBTL) RNP W RWY 19 (AR)",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h04.pdf",
+    "published_date": "2025-11-27",
+    "effective_date": "2026-01-22",
+    "valid_from": "2025-11-27",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2026SUP-H02-26": {
+    "doc_id": "2026SUP-H02-26",
+    "title": "H02/26 [2026 SUP] - Horn Island Aerodrome (YHID) Revised Procedures",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s26-h02.pdf",
+    "published_date": "2025-12-17",
+    "effective_date": "2026-02-19",
+    "valid_from": "2025-12-17",
+    "valid_to": "",
+    "group": "2026 SUP"
+  },
+  "2025AIC-H52-25": {
+    "doc_id": "2025AIC-H52-25",
+    "title": "H52/25 [2025 AIC] - Perth Aerodrome (YPPH) New Runway and Taxiway System Construction",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a25-h52.pdf",
+    "published_date": "2025-12-08",
+    "effective_date": "2025-12-08",
+    "valid_from": "2025-12-08",
+    "valid_to": "",
+    "group": "2025 AIC"
+  },
+  "2025AIC-H50-25": {
+    "doc_id": "2025AIC-H50-25",
+    "title": "H50/25 [2025 AIC] - Deferral of 11 June 2026 Publication Cycle to 09 July 2026",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a25-h50.pdf",
+    "published_date": "2025-11-26",
+    "effective_date": "2025-11-26",
+    "valid_from": "2025-11-26",
+    "valid_to": "",
+    "group": "2025 AIC"
+  },
+  "2025AIC-H49-25": {
+    "doc_id": "2025AIC-H49-25",
+    "title": "H49/25 [2025 AIC] - Brisbane Aerodrome (YBBN) Trial Runway Use Program",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a25-h49.pdf",
+    "published_date": "2025-11-24",
+    "effective_date": "2025-12-01",
+    "valid_from": "2025-11-24",
+    "valid_to": "",
+    "group": "2025 AIC"
+  },
+  "2025AIC-H47-25": {
+    "doc_id": "2025AIC-H47-25",
+    "title": "H47/25 [2025 AIC] - Changes to AIP Aeronautical Charts Effective 27 November 2025",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a25-h47.pdf",
+    "published_date": "2025-11-19",
+    "effective_date": "2025-11-27",
+    "valid_from": "2025-11-19",
+    "valid_to": "",
+    "group": "2025 AIC"
+  },
+  "2025AIC-H40-25": {
+    "doc_id": "2025AIC-H40-25",
+    "title": "H40/25 [2025 AIC] - Melbourne Airport (YMML) Predictable Sequencing Trial Amendment",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a25-h40.pdf",
+    "published_date": "2025-09-05",
+    "effective_date": "2025-09-05",
+    "valid_from": "2025-09-05",
+    "valid_to": "",
+    "group": "2025 AIC"
+  },
+  "2025AIC-H34-25": {
+    "doc_id": "2025AIC-H34-25",
+    "title": "H34/25 [2025 AIC] - Sydney/Kingsford Smith Aerodrome (YSSY) Fuel Infrastructure Installation for the SW Sector Apron Upgrade",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a25-h34.pdf",
+    "published_date": "2025-06-10",
+    "effective_date": "2025-07-15",
+    "valid_from": "2025-06-10",
+    "valid_to": "",
+    "group": "2025 AIC"
+  },
+  "2025AIC-H33-25": {
+    "doc_id": "2025AIC-H33-25",
+    "title": "H33/25 [2025 AIC] - Transition from AGRF20 to AGRF25 Magnetic Declination Model",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a25-h33.pdf",
+    "published_date": "2025-06-03",
+    "effective_date": "2025-06-12",
+    "valid_from": "2025-06-03",
+    "valid_to": "",
+    "group": "2025 AIC"
+  },
+  "2025AIC-H32-25": {
+    "doc_id": "2025AIC-H32-25",
+    "title": "H32/25 [2025 AIC] - Western Sydney International (Nancy-Bird Walton) Airport",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a25-h32.pdf",
+    "published_date": "2025-06-04",
+    "effective_date": "2025-06-04",
+    "valid_from": "2025-06-04",
+    "valid_to": "",
+    "group": "2025 AIC"
+  },
+  "2025AIC-H18-25": {
+    "doc_id": "2025AIC-H18-25",
+    "title": "H18/25 [2025 AIC] - Circling Area Guidance",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a25-h18.pdf",
+    "published_date": "2025-03-28",
+    "effective_date": "2025-03-28",
+    "valid_from": "2025-03-28",
+    "valid_to": "",
+    "group": "2025 AIC"
+  },
+  "2025AIC-H16-25": {
+    "doc_id": "2025AIC-H16-25",
+    "title": "H16/25 [2025 AIC] - Sydney Kingsford Smith Airport (YSSY) Install of Enhanced Taxiway Guidelines",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a25-h16.pdf",
+    "published_date": "2025-03-14",
+    "effective_date": "2025-03-14",
+    "valid_from": "2025-03-14",
+    "valid_to": "",
+    "group": "2025 AIC"
+  },
+  "2025SUP-H201-25": {
+    "doc_id": "2025SUP-H201-25",
+    "title": "H201/25 [2025 SUP] - Perth Predictable Sequencing Trial Expansion (West of Perth)",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h201.pdf",
+    "published_date": "2025-12-10",
+    "effective_date": "2025-12-10",
+    "valid_from": "2025-12-10",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H198-25": {
+    "doc_id": "2025SUP-H198-25",
+    "title": "H198/25 [2025 SUP] - Coffs Harbour Aerodrome (YCFS) Obstacle Infringements",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h198.pdf",
+    "published_date": "2025-11-26",
+    "effective_date": "2025-11-26",
+    "valid_from": "2025-11-26",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H196-25": {
+    "doc_id": "2025SUP-H196-25",
+    "title": "H196/25 [2025 SUP] - BERNI Star Transitions for Gold Coast Aerodrome (YBCG)",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h196.pdf",
+    "published_date": "2025-11-26",
+    "effective_date": "2025-11-27",
+    "valid_from": "2025-11-26",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H194-25": {
+    "doc_id": "2025SUP-H194-25",
+    "title": "H194/25 [2025 SUP] - Amendments to TAC Pilbara (TAC 8) effective 27 November 2025",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h194.pdf",
+    "published_date": "2025-11-26",
+    "effective_date": "2025-11-27",
+    "valid_from": "2025-11-26",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H193-25": {
+    "doc_id": "2025SUP-H193-25",
+    "title": "H193/25 [2025 SUP] - Wambo (Queensland) Wind Farm Under Construction",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h193.pdf",
+    "published_date": "2025-11-26",
+    "effective_date": "2025-11-26",
+    "valid_from": "2025-11-26",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H192-25": {
+    "doc_id": "2025SUP-H192-25",
+    "title": "H192/25 [2025 SUP] - New Waypoint IGBUS on ATS Route Q69",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h192.pdf",
+    "published_date": "2025-11-26",
+    "effective_date": "2025-11-27",
+    "valid_from": "2025-11-26",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H178-25": {
+    "doc_id": "2025SUP-H178-25",
+    "title": "H178/25 [2025 SUP] - Golden Plains (Victoria) Wind Farm Stage 2 Under Construction",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h178.pdf",
+    "published_date": "2025-10-15",
+    "effective_date": "2025-10-15",
+    "valid_from": "2025-10-15",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H174-25": {
+    "doc_id": "2025SUP-H174-25",
+    "title": "H174/25 [2025 SUP] - Warradarge, Western Australia Wind Farm under Construction",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h174.pdf",
+    "published_date": "2025-10-07",
+    "effective_date": "2025-10-09",
+    "valid_from": "2025-10-07",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H165-25": {
+    "doc_id": "2025SUP-H165-25",
+    "title": "H165/25 [2025 SUP] - World Aeronautical Charts Updates and Amendments",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h165.pdf",
+    "published_date": "2025-09-23",
+    "effective_date": "2025-11-27",
+    "valid_from": "2025-09-23",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H147-25": {
+    "doc_id": "2025SUP-H147-25",
+    "title": "H147/25 [2025 SUP] - Black Sky Industries (BSI) Rocket Launching Activities at Outback Spaceport (OSP) Thargomindah, Queensland",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h147.pdf",
+    "published_date": "2025-08-26",
+    "effective_date": "2025-09-08",
+    "valid_from": "2025-08-26",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H136-25": {
+    "doc_id": "2025SUP-H136-25",
+    "title": "H136/25 [2025 SUP] - Melbourne/Essendon Aerodrome (YMEN) Obstacle Infringements",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h136.pdf",
+    "published_date": "2025-08-01",
+    "effective_date": "2025-08-01",
+    "valid_from": "2025-08-01",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H125-25": {
+    "doc_id": "2025SUP-H125-25",
+    "title": "H125/25 [2025 SUP] - Golden Plains (Victoria) Wind Farm Under Construction",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h125.pdf",
+    "published_date": "2025-07-07",
+    "effective_date": "2025-07-07",
+    "valid_from": "2025-07-07",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2025SUP-H106-25": {
+    "doc_id": "2025SUP-H106-25",
+    "title": "H106/25 [2025 SUP] - Brisbane Aerodrome (YBBN) GA Apron New Aircraft Parking Bay Design",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s25-h106.pdf",
+    "published_date": "2025-05-29",
+    "effective_date": "2025-05-29",
+    "valid_from": "2025-05-29",
+    "valid_to": "",
+    "group": "2025 SUP"
+  },
+  "2024SUP-H114-24": {
+    "doc_id": "2024SUP-H114-24",
+    "title": "H114/24 [2024 SUP] - Black Sky Aerospace (BSA) Rocket Launching Activities Funny Farm, Queensland",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s24-h114.pdf",
+    "published_date": "2024-08-08",
+    "effective_date": "2024-08-26",
+    "valid_from": "2024-08-08",
+    "valid_to": "",
+    "group": "2024 SUP"
+  },
+  "2024SUP-H110-24": {
+    "doc_id": "2024SUP-H110-24",
+    "title": "H110/24 [2024 SUP] - Clarke Creek (Queensland) Wind Farm Under Construction",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s24-h110.pdf",
+    "published_date": "2024-08-01",
+    "effective_date": "2024-08-08",
+    "valid_from": "2024-08-01",
+    "valid_to": "",
+    "group": "2024 SUP"
+  },
+  "2024SUP-H108-24": {
+    "doc_id": "2024SUP-H108-24",
+    "title": "H108/24 [2024 SUP] - Coondewanna Aerodrome (YCWA) Western Australia, South Flank Drilling Program",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s24-h108.pdf",
+    "published_date": "2024-07-31",
+    "effective_date": "2024-09-05",
+    "valid_from": "2024-07-31",
+    "valid_to": "",
+    "group": "2024 SUP"
+  },
+  "2023AIC-H10-23": {
+    "doc_id": "2023AIC-H10-23",
+    "title": "H10/23 [2023 AIC] - Sydney/Kingsford Smith Airport (YSSY) - SE Sector Apron Development",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a23-h10.pdf",
+    "published_date": "2023-03-03",
+    "effective_date": "2023-03-03",
+    "valid_from": "2023-03-03",
+    "valid_to": "",
+    "group": "2023 AIC"
+  },
+  "2021AIC-H112-21": {
+    "doc_id": "2021AIC-H112-21",
+    "title": "H112/21 [2021 AIC] - Editorial Changes to AIP Related to Sport and Recreational Aircraft",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/s21-h112.pdf",
+    "published_date": "2021-11-12",
+    "effective_date": "2021-12-02",
+    "valid_from": "2021-11-12",
+    "valid_to": "",
+    "group": "2021 AIC"
+  },
+  "2020AIC-H67-20": {
+    "doc_id": "2020AIC-H67-20",
+    "title": "H67/20 [2020 AIC] - Changes to the RNAV Waypoint Naming Convention",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a20-h67.pdf",
+    "published_date": "2020-11-06",
+    "effective_date": "2020-11-06",
+    "valid_from": "2020-11-06",
+    "valid_to": "",
+    "group": "2020 AIC"
+  },
+  "2014AIC-H26-14": {
+    "doc_id": "2014AIC-H26-14",
+    "title": "H26/14 [2014 AIC] - Classification of Instrument Approach Operations",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a14-h26.pdf",
+    "published_date": "2014-09-08",
+    "effective_date": "2014-11-13",
+    "valid_from": "2014-09-08",
+    "valid_to": "",
+    "group": "2014 AIC"
+  },
+  "2014AIC-H15-14": {
+    "doc_id": "2014AIC-H15-14",
+    "title": "H15/14 [2014 AIC] - Classification of Instrument Landing Systems",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a14-h15.pdf",
+    "published_date": "2014-06-30",
+    "effective_date": "2014-06-30",
+    "valid_from": "2014-06-30",
+    "valid_to": "",
+    "group": "2014 AIC"
+  },
+  "2014AIC-H14-14": {
+    "doc_id": "2014AIC-H14-14",
+    "title": "H14/14 [2014 AIC] - Potential Safety Issue When Above Normal Glidepath on ILS Approaches",
+    "url": "https://www.airservicesaustralia.com/aip/current/sup/a14-h14.pdf",
+    "published_date": "2014-05-28",
+    "effective_date": "2014-05-29",
+    "valid_from": "2014-05-28",
+    "valid_to": "",
+    "group": "2014 AIC"
+  }
+}

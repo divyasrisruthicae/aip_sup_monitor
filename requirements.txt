@@ -1,0 +1,19 @@
+# Core scraping
+requests
+beautifulsoup4
+
+# Playwright (headless browser for JS-rendered pages)
+# After pip install, also run: playwright install chromium
+playwright
+
+# Translation (Argentina Spanish -> English)
+deep-translator
+
+# Excel output
+openpyxl
+
+# Scheduler
+schedule
+
+# Outlook email automation (Windows)
+pywin32

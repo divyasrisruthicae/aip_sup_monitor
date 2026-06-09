@@ -1,0 +1,786 @@
+{
+  "118-2026": {
+    "doc_id": "118-2026",
+    "title": "118/2026 - Creation of night VFR flight itineraries on the departure and arrival of Aix les Milles\naerodrome sector - LFMA",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15055131/",
+    "valid_from": "2026-06-04",
+    "valid_to": "2026-11-25"
+  },
+  "117-2026": {
+    "doc_id": "117-2026",
+    "title": "117/2026 - Creation of a Temporary Restricted Area (ZRT) for the Formula 1 Monaco Grand Prix and\ncreation of the helicopter transit route \"Grand Sud\".",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15055129/",
+    "valid_from": "2026-06-05",
+    "valid_to": "2026-06-08"
+  },
+  "116-2026": {
+    "doc_id": "116-2026",
+    "title": "116/2026 - PAU-Pyrénées LFBP: slopes in runway strip at threshold 13 not compliant",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15055127/",
+    "valid_from": "2026-05-21",
+    "valid_to": "2027-09-30"
+  },
+  "115-2026": {
+    "doc_id": "115-2026",
+    "title": "115/2026 - Creation of one Temporary Restricted Areas (ZRT) \"COL DU LAUTARET\" for CNRS",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15055125/",
+    "valid_from": "2026-06-04",
+    "valid_to": "2027-12-31"
+  },
+  "114-2026": {
+    "doc_id": "114-2026",
+    "title": "114/2026 - Creation of Temporary Restricted Areas (ZRT) for ATHENA 2026 exercise. NORTH-EAST\nPART",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15055123/",
+    "valid_from": "2026-06-09",
+    "valid_to": "2026-06-11"
+  },
+  "113-2026": {
+    "doc_id": "113-2026",
+    "title": "113/2026 - Restrictions on use of A/D Saint-Cyr (LFPZ) in the absence of ATS services due to closure\nof runway 11L/29R for renovation works",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15055121/",
+    "valid_from": "2026-05-27",
+    "valid_to": "2027-10-01"
+  },
+  "112-2026": {
+    "doc_id": "112-2026",
+    "title": "112/2026 - Creation of three temporary restricted areas in the Pamiers region (Ariège, France, 09)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15055119/",
+    "valid_from": "2026-06-04",
+    "valid_to": "2026-12-31"
+  },
+  "111-2026": {
+    "doc_id": "111-2026",
+    "title": "111/2026 - Creation of one Temporary Restricted Areas (ZRT) 'FIRMINY' for unmanned aircraft flights,\nout of sight by day and night, in the Saint-Etienne area.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15055117/",
+    "valid_from": "2026-06-08",
+    "valid_to": "2026-12-31"
+  },
+  "110-2026": {
+    "doc_id": "110-2026",
+    "title": "110/2026 - Creation of a Temporary Prohibited Area (ZIT) and two Temporary Restricted Areas (ZRT)\nfor the special aviation security arrangements for the G7 meeting from June 14 to June\n18, 2026 in Evian.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15055115/",
+    "valid_from": "2026-06-10",
+    "valid_to": "2026-06-18"
+  },
+  "109-2026": {
+    "doc_id": "109-2026",
+    "title": "109/2026 - Experimental creation of 2 Temporary Restricted Areas (ZRT) for air displays and associated rehearsals at Avord air base.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049551/",
+    "valid_from": "2026-06-01",
+    "valid_to": "2027-05-31"
+  },
+  "108-2026": {
+    "doc_id": "108-2026",
+    "title": "108/2026 - 82ND DDAY COMMEMORATION",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049549/",
+    "valid_from": "2026-06-01",
+    "valid_to": "2026-06-09"
+  },
+  "107-2026": {
+    "doc_id": "107-2026",
+    "title": "107/2026 - Creation of Temporary Restricted Areas (ZRT) for ATHENA 2026 exercise. SOUTH and CENTRE PARTS",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049547/",
+    "valid_from": "2026-05-30",
+    "valid_to": "2026-06-11"
+  },
+  "106-2026": {
+    "doc_id": "106-2026",
+    "title": "106/2026 - Creation of Temporary Restricted Areas (ZRT) for ATHENA 2026 exercise. CORSICA PART",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049545/",
+    "valid_from": "2026-06-04",
+    "valid_to": "2026-06-06"
+  },
+  "105-2026": {
+    "doc_id": "105-2026",
+    "title": "105/2026 - Creation of Temporary Restricted Areas (ZRT) and Temporary Danger Areas (ZDT) for BELOTE 2026-03 exercise in FIRs and UIR France",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049543/",
+    "valid_from": "2026-06-16",
+    "valid_to": "2026-06-18"
+  },
+  "104-2026": {
+    "doc_id": "104-2026",
+    "title": "104/2026 - Creation of six Temporary Restricted Areas (ZRT) for an airshow at the Cognac-Châteaubernard aerodrome.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049541/",
+    "valid_from": "2026-05-28",
+    "valid_to": "2026-05-31"
+  },
+  "103-2026": {
+    "doc_id": "103-2026",
+    "title": "103/2026 - Gathering Festi'ULM Blois 2026: creation of 1 ZRT and modification of the conditions of\nuse of the aerodrome sector Blois Le Breuil LFOQ",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049537/",
+    "valid_from": "2026-06-19",
+    "valid_to": "2026-06-21"
+  },
+  "102-2026": {
+    "doc_id": "102-2026",
+    "title": "102/2026 - Creation of Temporary Restricted Areas (ZRT) and Temporary Danger Areas (ZDT) for\noperation POKER 2026.02",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049535/",
+    "valid_from": "2026-06-02",
+    "valid_to": "2026-06-04"
+  },
+  "101-2026": {
+    "doc_id": "101-2026",
+    "title": "101/2026 - Creation of 16 Temporary Restricted Areas (ZRT) and 4 Temporary Dangerous Areas\n(ZDT), for out-of-sight flights by unmanned aircraft in the Eastern Channel and the\nEnglish Channel",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049533/",
+    "valid_from": "2026-05-14",
+    "valid_to": "2027-05-14"
+  },
+  "100-2026": {
+    "doc_id": "100-2026",
+    "title": "100/2026 - Creation of 15 Temporary Restricted Areas (ZRT) for the \"DOUBLE BELLONA\" exercise in\nthe Normandy-Brittany and Pays de la Loire regions.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049531/",
+    "valid_from": "2026-05-20",
+    "valid_to": "2026-06-04"
+  },
+  "098-2026": {
+    "doc_id": "098-2026",
+    "title": "098/2026 - Creation of Temporary Restricted Areas (ZRT) and Temporary Danger Areas (ZDT) for\nBELOTE 2026-02 exercise in FIRs and UIR France",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049527/",
+    "valid_from": "2026-05-28",
+    "valid_to": "2026-05-29"
+  },
+  "096-2026": {
+    "doc_id": "096-2026",
+    "title": "096/2026 - Phased rehabilitation of the M taxiway",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049523/",
+    "valid_from": "2026-06-26",
+    "valid_to": "2026-08-24"
+  },
+  "095-2026": {
+    "doc_id": "095-2026",
+    "title": "095/2026 - Creation of 2 Temporary restricted areas ‘ZRT’ for unmanned ACFT flights, out of daytime\nview, in the Aubenas region.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049521/",
+    "valid_from": "2026-05-18",
+    "valid_to": "2026-12-31"
+  },
+  "093-2026": {
+    "doc_id": "093-2026",
+    "title": "093/2026 - Creation of one Temporary Regulated Area around Lourdes (65)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049517/",
+    "valid_from": "2026-05-22",
+    "valid_to": "2026-10-10"
+  },
+  "092-2026": {
+    "doc_id": "092-2026",
+    "title": "092/2026 - Creation of one Temporary Restricted Areas (ZRT) \"MER GRAU-DU-ROI\" in the Gard\ndepartment (30)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049515/",
+    "valid_from": "2026-05-18",
+    "valid_to": "2026-06-05"
+  },
+  "091-2026": {
+    "doc_id": "091-2026",
+    "title": "091/2026 - Creation of 4 Temporary Restricted Areas (ZRT) in CTR and TMA PARIS for the public air\nshow La Ferté Alais (\"Le temps des hélices\") - LFFQ",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049513/",
+    "valid_from": "2026-05-21",
+    "valid_to": "2026-05-24"
+  },
+  "090-2026": {
+    "doc_id": "090-2026",
+    "title": "090/2026 - Modification AIP France AD 3 LFWF : Creation of a second FATO",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049511/",
+    "valid_from": "2026-06-11",
+    "valid_to": "2027-09-02"
+  },
+  "089-2026": {
+    "doc_id": "089-2026",
+    "title": "089/2026 - Works on the taxiways TL on Lyon Saint-Exupéry AD (LFLL)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049509/",
+    "valid_from": "2026-06-22",
+    "valid_to": "2026-10-31"
+  },
+  "088-2026": {
+    "doc_id": "088-2026",
+    "title": "088/2026 - Creation of one Temporary Restricted Area (ZRT) COUSSA HIGH in the Pamiers area for parachuting tests with drift under canopy.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049501/",
+    "valid_from": "2026-05-19",
+    "valid_to": "2026-05-22"
+  },
+  "085-2026": {
+    "doc_id": "085-2026",
+    "title": "085/2026 - AD PARIS ORLY (LFPO) : Due to the closure of runway 06/24 from August 10 to December 17, temporary approach procedures on runway 25 and departure procedures on runway 20 are implemented.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049505/",
+    "valid_from": "2026-06-11",
+    "valid_to": "2026-12-23"
+  },
+  "084-2026": {
+    "doc_id": "084-2026",
+    "title": "084/2026 - Creation of a Temporary Restricted Area (ZRT) for unmanned State ACFT flying over Salbris (41)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049495/",
+    "valid_from": "2026-05-07",
+    "valid_to": "2027-05-06"
+  },
+  "083-2026": {
+    "doc_id": "083-2026",
+    "title": "083/2026 - Creation of two Temporary Restricted Areas (ZRT) and a temporary TMA for the \"Le Mans Classic\" motor race and restrictions on use AD Le Mans Arnage LFRM",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049503/",
+    "valid_from": "2026-07-02",
+    "valid_to": "2026-07-05"
+  },
+  "082-2026": {
+    "doc_id": "082-2026",
+    "title": "082/2026 - Creation of 4 temporary segregated areas (ZRT) for the \"Memorial Day\" ceremonies in Marnes-la-Coquette",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049493/",
+    "valid_from": "2026-05-18",
+    "valid_to": "2026-05-24"
+  },
+  "079-2026": {
+    "doc_id": "079-2026",
+    "title": "079/2026 - Creation of one Temporary Prohibited Area (ZIT) over the city of Cannes",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15049479/",
+    "valid_from": "2026-05-12",
+    "valid_to": "2026-05-24"
+  },
+  "077-2026": {
+    "doc_id": "077-2026",
+    "title": "077/2026 - Experimentation: creation of 7 Temporary Restricted Areas (ZRT) for speciﬁc defence activities. activities, mothballing of areas LF-D18 A1 and A2 and modiﬁcation of areas LFD18 A3 and A5 in FIR Brest and Bordeaux",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15043926/",
+    "valid_from": "2026-05-01",
+    "valid_to": "2027-04-30"
+  },
+  "076-2026": {
+    "doc_id": "076-2026",
+    "title": "076/2026 - Creation of Temporary Restricted Areas (12 ZRT) and Temporary Dangerous Areas (5 ZDT) for unmanned out-of-sight ﬂights of ACFT in the Seine and Cotentin bays.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15043924/",
+    "valid_from": "2026-04-27",
+    "valid_to": "2027-04-26"
+  },
+  "075-2026": {
+    "doc_id": "075-2026",
+    "title": "075/2026 - Temporary modiﬁcation of the helicopter route in CTR Paris between LFPI and IH3 (Gentilly)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15043922/",
+    "valid_from": "2026-04-30",
+    "valid_to": "2026-10-14"
+  },
+  "074-2026": {
+    "doc_id": "074-2026",
+    "title": "074/2026 - Creation of two Temporary Restricted Areas (ZRT) \"AUBIAT-SARDON 1 and 2\" for ﬂights, of unmanned remotely piloted aircraft in the Aigueperse (63) area.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15043920/",
+    "valid_from": "2026-05-01",
+    "valid_to": "2027-04-30"
+  },
+  "072-2026": {
+    "doc_id": "072-2026",
+    "title": "072/2026 - Creation of several temporary airspaces (Temporary Restricted Areas (ZRT), CTR and TMA) for the 2026 Le Mans 24-hour race.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15043930/",
+    "valid_from": "2026-06-10",
+    "valid_to": "2026-06-15"
+  },
+  "070-2026": {
+    "doc_id": "070-2026",
+    "title": "070/2026 - Creation of 5 ZRTs for the Phalsbourg-Bourscheid aerodrome (57)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15043916/",
+    "valid_from": "2026-04-23",
+    "valid_to": "2027-04-15"
+  },
+  "069-2026": {
+    "doc_id": "069-2026",
+    "title": "069/2026 - Heliport LF397 BORDEAUX-HAUT-LEVEQUE: modified landing funnels and take-offs due to cranes",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15043914/",
+    "valid_from": "2026-04-24",
+    "valid_to": "2027-04-25"
+  },
+  "068-2026": {
+    "doc_id": "068-2026",
+    "title": "068/2026 - LYON AIR EXPO – Temporary access procedures to AD Lyon-Bron LFLY and restrictions on\nuse of CTR Bron and Saint Exupéry",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15038365/",
+    "valid_from": "2026-06-03",
+    "valid_to": "2026-06-07"
+  },
+  "067-2026": {
+    "doc_id": "067-2026",
+    "title": "067/2026 - Creation of 2 Temporary Restricted Areas (ZRT) for unmanned aircraft flying out of sight\nin the south of Paris.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15038363/",
+    "valid_from": "2026-04-16",
+    "valid_to": "2027-04-14"
+  },
+  "063-2026": {
+    "doc_id": "063-2026",
+    "title": "063/2026 - Renewal of \"LE LUC\" Temporary Restricted Areas (ZRT)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15038355/",
+    "valid_from": "2026-04-17",
+    "valid_to": "2027-04-14"
+  },
+  "062-2026": {
+    "doc_id": "062-2026",
+    "title": "062/2026 - Creation of three Temporary Restricted Areas (ZRT) at medium and high altitude LFR343L\n(ZENA PERIGORD LOW), LFR343M (ZENA PERIGORD MEDIUM), and LFR343H (ZENA\nPERIGORD HIGH)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15038353/",
+    "valid_from": "2026-04-23",
+    "valid_to": "2027-03-25"
+  },
+  "060-2026": {
+    "doc_id": "060-2026",
+    "title": "060/2026 - Experimental creation of a Temporary Restricted Area (ZRT) for military training in the Chenevières region.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15038347/",
+    "valid_from": "2026-04-16",
+    "valid_to": "2028-04-12"
+  },
+  "056-2026": {
+    "doc_id": "056-2026",
+    "title": "056/2026 - Restrictions on use of AD Nice LFMN cause Grand Prix de Monaco (GPM)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15038339/",
+    "valid_from": "2026-06-01",
+    "valid_to": "2026-06-09"
+  },
+  "055-2026": {
+    "doc_id": "055-2026",
+    "title": "055/2026 - Creation of 99 temporary areas (ZRT/ZDT) for transits and evolutions of unmanned state aircraft in the south of France.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15038337/",
+    "valid_from": "2026-04-16",
+    "valid_to": "2028-04-12"
+  },
+  "054-2026": {
+    "doc_id": "054-2026",
+    "title": "054/2026 - Experiment: creation of a Temporary Regulated Area \"GARRIGUES\" in the NIMES region (30)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15038335/",
+    "valid_from": "2026-04-16",
+    "valid_to": "2027-04-14"
+  },
+  "053-2026": {
+    "doc_id": "053-2026",
+    "title": "053/2026 - Creation of 95 Temporary Restricted Areas (ZRT) and 4 Temporary Danger Areas (ZDT) at medium and high altitude, for the transit and evolution of state drones towards a working area.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15038333/",
+    "valid_from": "2026-04-16",
+    "valid_to": "2028-04-12"
+  },
+  "052-2026": {
+    "doc_id": "052-2026",
+    "title": "052/2026 - CREATION OF 16 TEMPORARY PROHIBITED AREAS FOR UNMANNED AIRCRAFT ON THE MEDITERRANEAN COAST",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15038331/",
+    "valid_from": "2026-04-16",
+    "valid_to": "2027-11-24"
+  },
+  "051-2026": {
+    "doc_id": "051-2026",
+    "title": "051/2026 - Creation of one temporary restricted area for the 1st Spahis Regiment (RS)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15038327/",
+    "valid_from": "2026-04-06",
+    "valid_to": "2026-11-24"
+  },
+  "050-2026": {
+    "doc_id": "050-2026",
+    "title": "050/2026 - Creation of one Temporary Restricted Area (ZRT) \\'SAINT-HILAIRE\\' for unmanned ACFT\nflights, day and night, in and out of sight, in the Orléans area.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15032779/",
+    "valid_from": "2026-04-01",
+    "valid_to": "2027-03-31"
+  },
+  "047-2026": {
+    "doc_id": "047-2026",
+    "title": "047/2026 - Creation of two \"WING SUIT\" Temporary Restricted Areas (ZRT)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15032773/",
+    "valid_from": "2026-04-04",
+    "valid_to": "2026-09-27"
+  },
+  "046-2026": {
+    "doc_id": "046-2026",
+    "title": "046/2026 - Creation of one temporary Restricted Area \"ZRT PAMIERS-SAVERDUN\" in Ariège (09)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15032771/",
+    "valid_from": "2026-04-07",
+    "valid_to": "2026-06-03"
+  },
+  "045-2026": {
+    "doc_id": "045-2026",
+    "title": "045/2026 - Creation of four Temporary Restricted Areas (ZRT) in the DRAGUIGNAN (83) area for\nunmanned state aircraft operations.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15032769/",
+    "valid_from": "2026-03-30",
+    "valid_to": "2027-04-01"
+  },
+  "043-2026": {
+    "doc_id": "043-2026",
+    "title": "043/2026 - Creation of a displaced threshold on runway 34 due to the presence of trees.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15032765/",
+    "valid_from": "2026-04-16",
+    "valid_to": "2026-12-24"
+  },
+  "042-2026": {
+    "doc_id": "042-2026",
+    "title": "042/2026 - Creation of three Temporary Restricted Areas (ZRT) for high-altitude parachuting\nactivities (HALO and HAHO), and modification of PARA 520 activity",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15032763/",
+    "valid_from": "2026-04-02",
+    "valid_to": "2026-11-29"
+  },
+  "041-2026": {
+    "doc_id": "041-2026",
+    "title": "041/2026 - Creation of two temporary Restricted Areas \"ZRT CINTEGABELLE ALPHA et BRAVO\" in\nHaute-Garonne (31)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15032761/",
+    "valid_from": "2026-04-01",
+    "valid_to": "2027-03-30"
+  },
+  "038-2026": {
+    "doc_id": "038-2026",
+    "title": "038/2026 - Creation of 2 temporary restricted areas (ZRT) for unmanned state aircraft as part of the\nHOMBORY flight campaign in the Belfort (90) - Montbéliard (25) area.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15032755/",
+    "valid_from": "2026-03-24",
+    "valid_to": "2026-10-22"
+  },
+  "037-2026": {
+    "doc_id": "037-2026",
+    "title": "037/2026 - ORANGE (LFMO) airspace modification experiment: Creation of two temporary CTRs and a\ntemporary TMA",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15032753/",
+    "valid_from": "2026-04-16",
+    "valid_to": "2027-04-14"
+  },
+  "036-2026": {
+    "doc_id": "036-2026",
+    "title": "036/2026 - Modification AIP France AD 2 LFRS: relocation of displaced threshold RWY 21 and\nimplementation of RNP AR RWY 21 procedure",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15032751/",
+    "valid_from": "2026-04-16",
+    "valid_to": "2026-09-02"
+  },
+  "035-2026": {
+    "doc_id": "035-2026",
+    "title": "035/2026 - Creation of 2 Temporary Restricted Areas (ZRT) on AD Lorient Lann Bihoué (LFRH)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15032749/",
+    "valid_from": "2026-03-19",
+    "valid_to": "2027-04-14"
+  },
+  "032-2026": {
+    "doc_id": "032-2026",
+    "title": "032/2026 - VAC le PLESSIS ROBINSON replaced by the former version below",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027198/",
+    "valid_from": "2026-03-19",
+    "valid_to": "2027-03-19"
+  },
+  "024-2026": {
+    "doc_id": "024-2026",
+    "title": "024/2026 - Creation of 3 Temporary Restricted Areas (ZRT MARLY, ZRT MAUBEUGE, ZRT LE QUESNOY)\nfor unmanned aircraft flights, out of sight, daytime and nighttime, in the Hauts de France\nregion.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027176/",
+    "valid_from": "2026-03-01",
+    "valid_to": "2026-12-31"
+  },
+  "023-2026": {
+    "doc_id": "023-2026",
+    "title": "023/2026 - Creation of two temporary reserved areas (TRA) in UIR, TRA90NL and TRA90NH, and\nassociated FBZs",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027174/",
+    "valid_from": "2026-03-19",
+    "valid_to": "2027-03-17"
+  },
+  "022-2026": {
+    "doc_id": "022-2026",
+    "title": "022/2026 - Creation of a temporary restricted zone in the Orléans-Bricy region (45)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027172/",
+    "valid_from": "2026-03-02",
+    "valid_to": "2027-11-30"
+  },
+  "021-2026": {
+    "doc_id": "021-2026",
+    "title": "021/2026 - Creation of a ZRT for an engineering company conducting unmanned aircraft surveys,\noperating out of sight, in the Argentan area (A88 freeway)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027170/",
+    "valid_from": "2026-02-26",
+    "valid_to": "2026-08-26"
+  },
+  "020-2026": {
+    "doc_id": "020-2026",
+    "title": "020/2026 - Creation of three temporary restricted AREAS (ZRT) in Gers (32)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027168/",
+    "valid_from": "2026-03-02",
+    "valid_to": "2026-09-11"
+  },
+  "019-2026": {
+    "doc_id": "019-2026",
+    "title": "019/2026 - Restrictions on use AD Paris Charles de Gaulle (LFPG) - Rehabilitation and closure of part\nof taxiways F and E.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027166/",
+    "valid_from": "2026-03-19",
+    "valid_to": "2026-06-26"
+  },
+  "018-2026": {
+    "doc_id": "018-2026",
+    "title": "018/2026 - Creation of a Temporary Restricted Area (ZRT DRONE COURTALAIN) for unmanned aircraft\nflights, out of sight by day and night, in the Centre region.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027164/",
+    "valid_from": "2026-03-03",
+    "valid_to": "2026-12-31"
+  },
+  "017-2026": {
+    "doc_id": "017-2026",
+    "title": "017/2026 - Extension of the \"PARA CUERS\" temporary restricted area (ZRT) for night parachuting.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027162/",
+    "valid_from": "2026-02-19",
+    "valid_to": "2027-01-16"
+  },
+  "015-2026": {
+    "doc_id": "015-2026",
+    "title": "015/2026 - PARIS-SACLAY-VERSAILLES - Operating restrictions and modifications due to\nrehabilitation work on runway 07R/25L",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027158/",
+    "valid_from": "2026-03-19",
+    "valid_to": "2026-07-17"
+  },
+  "014-2026": {
+    "doc_id": "014-2026",
+    "title": "014/2026 - Modification of the AD LFML (Marseille-Provence) parking area, with the creation of three\naircraft stands on the former Sécurité Civile parking area.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027156/",
+    "valid_from": "2026-04-10",
+    "valid_to": "2026-10-29"
+  },
+  "013-2026": {
+    "doc_id": "013-2026",
+    "title": "013/2026 - Creation of a temporary prohibited area (ZIT) ORANGE (84)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027154/",
+    "valid_from": "2026-02-12",
+    "valid_to": "2027-04-14"
+  },
+  "012-2026": {
+    "doc_id": "012-2026",
+    "title": "012/2026 - Creation of a temporary restricted area \"ZRT ALBI-GAILLAC\" in the Tarn department (81)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15027152/",
+    "valid_from": "2026-02-16",
+    "valid_to": "2026-07-31"
+  },
+  "008-2026": {
+    "doc_id": "008-2026",
+    "title": "008/2026 - Cranes erection under the CH Marseille La Timone helistation 118° funnel for the BFPE building\nconstruction.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15021729/",
+    "valid_from": "2026-02-19",
+    "valid_to": "2026-06-18"
+  },
+  "005-2026": {
+    "doc_id": "005-2026",
+    "title": "005/2026 - Creation of a Temporary Restricted Areas (ZRT) near AD Lorient Lann Bihoué (LFRH) for the benefit of\nunmanned aicraft flying out of sight",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15021718/",
+    "valid_from": "2026-01-27",
+    "valid_to": "2027-01-21"
+  },
+  "004-2026": {
+    "doc_id": "004-2026",
+    "title": "004/2026 - Restriction of use on Paris CDG (LFPG) – Closure of TJ2 intermediate holding position and exit\nfrom E9 taxiway.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15021716/",
+    "valid_from": "2026-03-16",
+    "valid_to": "2026-06-19"
+  },
+  "218-2025": {
+    "doc_id": "218-2025",
+    "title": "218/2025 - Initial departures for RNAV SID at Beauvais Tillé AD LFOB.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15016263/",
+    "valid_from": "2026-01-22",
+    "valid_to": "2027-01-20"
+  },
+  "216-2025": {
+    "doc_id": "216-2025",
+    "title": "216/2025 - Creation of a Temporary Restricted Zone (ZRT) \"METZ - THIONVILLE\" for flights out of sight of\na remotely piloted aircraft without a crew on board between the University Hospital of METZ\nand the Hospital of THIONVILLE (57)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15016259/",
+    "valid_from": "2026-01-01",
+    "valid_to": "2026-12-31"
+  },
+  "214-2025": {
+    "doc_id": "214-2025",
+    "title": "214/2025 - Creation of a Temporary Restricted Zone (ZRT AIRGHT) for unmanned aircraft flying out of sight,\nin the Hauts de France area",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15016255/",
+    "valid_from": "2026-01-01",
+    "valid_to": "2027-12-31"
+  },
+  "212-2025": {
+    "doc_id": "212-2025",
+    "title": "212/2025 - Creation of a Temporary Restricted Area (ZRT HIRSON) for day and night out-of-sight unmanned\nflights, in the Hauts de France area",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15016251/",
+    "valid_from": "2026-01-01",
+    "valid_to": "2026-12-31"
+  },
+  "211-2025": {
+    "doc_id": "211-2025",
+    "title": "211/2025 - Creation of 2 Temporary Restricted Areas (ZRT) as part of CANSOLE campaign in the Valensole region",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15016249/",
+    "valid_from": "2026-01-06",
+    "valid_to": "2026-09-14"
+  },
+  "210-2025": {
+    "doc_id": "210-2025",
+    "title": "210/2025 - Creation of a Temporary Restricted Area (ZRT) “L\\'AIGLE – VERNEUIL D\\'AVRE” for flights out of sight of\nremotely piloted aircraft without a crew on board, between the Verneuil-d\\'Avre-et-d\\'Iton hospital (27)\nand the L\\'Aigle hospital (61).",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15016247/",
+    "valid_from": "2026-01-01",
+    "valid_to": "2027-12-31"
+  },
+  "209-2025": {
+    "doc_id": "209-2025",
+    "title": "209/2025 - Restriction of use on Paris CDG (LFPG) – Rehabilitation works on P2 taxiway between parking\nstand E32 and E34.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15016231/",
+    "valid_from": "2026-02-03",
+    "valid_to": "2026-06-30"
+  },
+  "208-2025": {
+    "doc_id": "208-2025",
+    "title": "208/2025 - Modification of RNAV SID RWY 15 at Bâle Mulhouse AD LFSB (evaluation)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15016229/",
+    "valid_from": "2026-01-22",
+    "valid_to": "2027-01-21"
+  },
+  "207-2025": {
+    "doc_id": "207-2025",
+    "title": "207/2025 - Creation of Temporary Restricted Areas (ZRT) and Temporary Danger Areas (ZDT) for the benefit\nof the DGA Essais de Missiles, and associated FBZ",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15016227/",
+    "valid_from": "2026-01-22",
+    "valid_to": "2027-01-21"
+  },
+  "206-2025": {
+    "doc_id": "206-2025",
+    "title": "206/2025 - Creation of 3 Temporary Restricted Areas (ZRT) off Le Croisic, for unmanned aircraft flying out of sight",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15016225/",
+    "valid_from": "2026-01-01",
+    "valid_to": "2027-12-31"
+  },
+  "203-2025": {
+    "doc_id": "203-2025",
+    "title": "203/2025 - Modification of reporting points and helicopter flight tracks approaching Courchevel LFLJ",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15005562/",
+    "valid_from": "2025-12-25",
+    "valid_to": "2026-08-06"
+  },
+  "199-2025": {
+    "doc_id": "199-2025",
+    "title": "199/2025 - Creation of 2 Temporary Restricted Areas (ZRT) in Toulouse area for electric aircraft testing",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15005542/",
+    "valid_from": "2025-12-01",
+    "valid_to": "2026-06-26"
+  },
+  "196-2025": {
+    "doc_id": "196-2025",
+    "title": "196/2025 - Modification of the “main parking” area at Chambéry-Aix Les Bains (LFLB) AD",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15005536/",
+    "valid_from": "2025-12-25",
+    "valid_to": "2026-08-06"
+  },
+  "192-2025": {
+    "doc_id": "192-2025",
+    "title": "192/2025 - Experimental creation of a Temporary Restricted Area (ZRT) on Villacoublay AD",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15005528/",
+    "valid_from": "2025-11-27",
+    "valid_to": "2026-11-25"
+  },
+  "191-2025": {
+    "doc_id": "191-2025",
+    "title": "191/2025 - Creation of a Temporary Restricted Area (ZRT) for day and night out-of-sight unmanned flights,\nin the Ile de France area",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15005526/",
+    "valid_from": "2025-11-20",
+    "valid_to": "2026-12-31"
+  },
+  "188-2025": {
+    "doc_id": "188-2025",
+    "title": "188/2025 - Creation of nine Temporary Restricted Areas (ZRT) for unmanned flights in and out of sight on the\nAtlantic coast in Gironde",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15000062/",
+    "valid_from": "2025-11-13",
+    "valid_to": "2026-11-10"
+  },
+  "187-2025": {
+    "doc_id": "187-2025",
+    "title": "187/2025 - Creation of 2 Temporary Restricted Areas (ZRT) RAPACE as part of an expansion project of the\nLF-R151 LA LANDE D’OUEE at the North-East of Rennes region",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/15000060/",
+    "valid_from": "2025-11-18",
+    "valid_to": "2026-09-24"
+  },
+  "176-2025": {
+    "doc_id": "176-2025",
+    "title": "176/2025 - Creation of a Temporary Restricted Area (ZRT) for out-of-sight unmanned flights in the area South\nof Chartres",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14989136/",
+    "valid_from": "2025-10-16",
+    "valid_to": "2026-10-14"
+  },
+  "172-2025": {
+    "doc_id": "172-2025",
+    "title": "172/2025 - Creation of 4 Temporary Restricted Areas (ZRT) for in sight and out of sight flights of unmanned aircraft\nin the bay of Lannion",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14989128/",
+    "valid_from": "2025-10-02",
+    "valid_to": "2026-09-30"
+  },
+  "168-2025": {
+    "doc_id": "168-2025",
+    "title": "168/2025 - LFPN – Implementation of an UL AERO SUPER+ refuelling station and an AVGAS 100LL refuelling\nstation",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14989120/",
+    "valid_from": "2025-10-30",
+    "valid_to": "2026-06-11"
+  },
+  "167-2025": {
+    "doc_id": "167-2025",
+    "title": "167/2025 - Creation of a Temporary Restricted Area (ZRT) on an experimental basis at Nancy Ochey aerodrome",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14983717/",
+    "valid_from": "2025-09-29",
+    "valid_to": "2026-12-31"
+  },
+  "159-2025": {
+    "doc_id": "159-2025",
+    "title": "159/2025 - Creation of 3 temporary restricted areas (ZRT) in the Saint-Dizier region (52) on an experimental basis",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14967498/",
+    "valid_from": "2025-09-22",
+    "valid_to": "2027-04-14"
+  },
+  "150-2025": {
+    "doc_id": "150-2025",
+    "title": "150/2025 - Creation of 2 Temporary Restricted Areas (ZRT) in Cognac area for LRE REAPER 2025-\n2026 training",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14967478/",
+    "valid_from": "2025-09-11",
+    "valid_to": "2026-08-05"
+  },
+  "147-2025": {
+    "doc_id": "147-2025",
+    "title": "147/2025 - Creation of 2 Temporary Restricted Areas (ZRT) for specific activities in the vicinity of the\nCoulommiers Voisins airfield (77) - LFPK",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14967460/",
+    "valid_from": "2025-09-04",
+    "valid_to": "2026-11-25"
+  },
+  "143-2025": {
+    "doc_id": "143-2025",
+    "title": "143/2025 - Works of BRAVO parking stands on BORDEAUX-MERIGNAC (LFBD) airport",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14967452/",
+    "valid_from": "2025-10-20",
+    "valid_to": "2026-09-02"
+  },
+  "140-2025": {
+    "doc_id": "140-2025",
+    "title": "140/2025 - LFSB : evaluation IAF optional ZONPE RWY 15",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14945885/",
+    "valid_from": "2025-09-30",
+    "valid_to": "2026-09-02"
+  },
+  "138-2025": {
+    "doc_id": "138-2025",
+    "title": "138/2025 - Creation of 4 Temporary Restricted Areas (ZRT) at Sarlat Domme (LFDS) and between Domme and\nCahors",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14945881/",
+    "valid_from": "2025-08-18",
+    "valid_to": "2026-07-10"
+  },
+  "094-2025": {
+    "doc_id": "094-2025",
+    "title": "094/2025 - Creation of 4 temporary restricted areas (ZRT) DSV ROMORANTIN ALPHA, BRAVO, CHARLIE and\nDELTA on an experimental basis for parachuting with canopy drifting in the Romorantin (41) area.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14934801/",
+    "valid_from": "2025-06-05",
+    "valid_to": "2027-04-14"
+  },
+  "088-2025": {
+    "doc_id": "088-2025",
+    "title": "088/2025 - Creation on an experimental basis of five Temporary Restricted Areas (ZRT) for unmanned aircraft flights in the area of Chaumont (52), Mailly (10), Suippes (51) and Sissonne (02)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14912158/",
+    "valid_from": "2025-06-02",
+    "valid_to": "2026-12-30"
+  },
+  "065-2025": {
+    "doc_id": "065-2025",
+    "title": "065/2025 - Creation of two Temporary Restricted Areas (ZRT) for the unmanned state aircrafts based in Cognac",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/14634693/",
+    "valid_from": "2025-05-15",
+    "valid_to": "2027-05-12"
+  },
+  "237-2024": {
+    "doc_id": "237-2024",
+    "title": "237/2024 - Experimentation : Creation of two Temporary Restricted Areas (ZRT) in the area of FIGARI (2A)",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/13791529/",
+    "valid_from": "2025-01-16",
+    "valid_to": "2027-04-15"
+  },
+  "234-2024": {
+    "doc_id": "234-2024",
+    "title": "234/2024 - <p>Modification of zones LF-R204 : Creation of 2 Temporary Restricted Areas</p>",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/13791056/",
+    "valid_from": "2025-01-09",
+    "valid_to": "2027-04-14"
+  },
+  "233-2024": {
+    "doc_id": "233-2024",
+    "title": "233/2024 - Creation of a Temporary Dangerous Area (ZDT) and Temporary Restricted Areas (ZRT) for a Remotely Piloted Aircraft flying over France upper airspace",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/13791053/",
+    "valid_from": "2025-01-16",
+    "valid_to": "2027-01-13"
+  },
+  "232-2024": {
+    "doc_id": "232-2024",
+    "title": "232/2024 - Experiment : Creation of two temporary restricted areas \" ZRT 108 E4 and E5 \" in Nimes region.",
+    "url": "https://www.sia.aviation-civile.gouv.fr/documents/download/f/d/13739999/",
+    "valid_from": "2025-01-06",
+    "valid_to": "2027-04-14"
+  }
+}
