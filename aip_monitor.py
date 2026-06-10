@@ -485,6 +485,87 @@ def parse_france(html):
     docs.sort(key=sort_key, reverse=True)
     return docs
 
+def parse_indonesia_html(html):
+    soup = BeautifulSoup(html, "html.parser")
+    docs = []
+
+    MONTHS = {
+        "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6,
+        "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12
+    }
+
+    def parse_indo_date(text):
+        text = (text or "").strip().upper()
+        m = re.match(r"(\d{1,2})\s+([A-Z]{3})\s+(\d{2,4})", text)
+        if not m:
+            return None
+        try:
+            day = int(m.group(1))
+            mon = MONTHS.get(m.group(2))
+            year = int(m.group(3))
+            if year < 100:
+                year += 2000
+            if not mon:
+                return None
+            return date(year, mon, day)
+        except Exception:
+            return None
+
+    for row in soup.find_all("tr", class_="datagrid-row"):
+        title_div = row.find("div", class_="title")
+        desc_div = row.find("div", class_="count")
+
+        if not title_div:
+            continue
+
+        title = title_div.get_text(" ", strip=True)
+        desc = desc_div.get_text(" ", strip=True) if desc_div else ""
+
+        # doc id from onclick like: setMapPoint(1944,'SUP')
+        doc_id = None
+        span = row.find("span", onclick=re.compile(r"setMapPoint"))
+        if span:
+            onclick = span.get("onclick", "")
+            m = re.search(r"setMapPoint\((\d+)", onclick)
+            if m:
+                doc_id = m.group(1)
+
+        if not doc_id:
+            continue
+
+        # expiry from badge like: Exp : 12 DEC 26
+        expiry_date = None
+        badge = row.find("span", class_=re.compile(r"badge"))
+        if badge:
+            exp_text = badge.get_text(" ", strip=True)
+            m = re.search(r"Exp\s*:\s*(\d{1,2}\s+[A-Z]{3}\s+\d{2,4})", exp_text)
+            if m:
+                expiry_date = parse_indo_date(m.group(1))
+
+        # published/effective dates
+        pub_date = None
+        eff_date = None
+        date_card = row.find("p", class_="card-text")
+        if date_card:
+            bold_tags = date_card.find_all("b")
+            if len(bold_tags) >= 1:
+                pub_date = parse_indo_date(bold_tags[0].get_text(" ", strip=True))
+            if len(bold_tags) >= 2:
+                eff_date = parse_indo_date(bold_tags[1].get_text(" ", strip=True))
+
+        docs.append({
+            "doc_id":         f"IDN-SUP-{doc_id}",
+            "raw_doc_id":     doc_id,
+            "title":          f"{title} - {desc}" if desc else title,
+            "url":            f"https://iwish.kemenhub.go.id/e-aip/sup/pdf/{doc_id}",
+            "published_date": str(pub_date) if pub_date else "",
+            "effective_date": str(eff_date) if eff_date else "",
+            "valid_from":     str(pub_date) if pub_date else "",
+            "valid_to":       str(expiry_date) if expiry_date else "",
+        })
+
+    return docs
+
 # =============================================================
 #  SCRAPER  --  decides whether to use Playwright or requests
 #              based on flags set in config.py
@@ -551,9 +632,6 @@ def scrape_australia(url: str, language: str) -> list:
     return docs
 
 
-
-
-
 def scrape_hongkong(url: str, language: str) -> list:
     from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 
@@ -609,7 +687,142 @@ def scrape_hongkong(url: str, language: str) -> list:
     print(f"    Found {len(docs)} documents")
     return docs
 
+def scrape_indonesia(src: dict, language: str) -> list:
+    from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 
+    login_info = src.get("login", {})
+    USERNAME = login_info.get("username", "").strip()
+    PASSWORD = login_info.get("password", "").strip()
+
+    if not USERNAME or not PASSWORD:
+        print("    WARNING: Indonesia login credentials missing in config.py")
+        return []
+
+    LOGIN_URL = "https://iwish.kemenhub.go.id/login"
+    MODULE_URL = "https://iwish.kemenhub.go.id/e-aip/modul"
+    MAX_PAGES = 30
+
+    all_docs = []
+    seen_page_signatures = set()
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            headless=True,
+            args=["--no-sandbox", "--disable-dev-shm-usage"]
+        )
+        page = browser.new_page()
+        page.set_extra_http_headers({"User-Agent": HEADERS["User-Agent"]})
+
+        try:
+            # 1) Login
+            print("    [Indonesia] Logging in...")
+            page.goto(LOGIN_URL, timeout=30000, wait_until="domcontentloaded")
+            page.wait_for_timeout(1500)
+
+            for sel in [
+                "input[type='email']",
+                "input[name='email']",
+                "input[name='username']",
+                "input[placeholder*='mail']"
+            ]:
+                if page.locator(sel).count() > 0:
+                    page.fill(sel, USERNAME)
+                    break
+
+            for sel in [
+                "input[type='password']",
+                "input[name='password']",
+                "input[name='passcode']"
+            ]:
+                if page.locator(sel).count() > 0:
+                    page.fill(sel, PASSWORD)
+                    break
+
+            for sel in [
+                "button[type='submit']",
+                "input[type='submit']",
+                "button:has-text('Login')",
+                "button:has-text('Sign In')"
+            ]:
+                btn = page.locator(sel)
+                if btn.count() > 0 and btn.first.is_visible():
+                    btn.first.click()
+                    break
+
+            page.wait_for_load_state("networkidle")
+
+            if "login" in page.url.lower():
+                print("    WARNING: Indonesia login failed")
+                return []
+
+            # 2) Open module page
+            print("    [Indonesia] Opening module page...")
+            page.goto(MODULE_URL, timeout=30000, wait_until="domcontentloaded")
+            page.wait_for_load_state("networkidle")
+
+            # 3) Click SUP tab
+            print("    [Indonesia] Opening SUP tab...")
+            sup_opened = False
+            for sel in [
+                "a[href='#tabsup']",
+                "a:has-text('SUP')"
+            ]:
+                tab = page.locator(sel)
+                if tab.count() > 0 and tab.first.is_visible():
+                    tab.first.click()
+                    sup_opened = True
+                    break
+
+            if not sup_opened:
+                print("    WARNING: Could not open Indonesia SUP tab")
+                return []
+
+            try:
+                page.wait_for_selector("tr.datagrid-row", timeout=10000)
+            except PWTimeout:
+                print("    WARNING: Indonesia SUP rows did not load")
+                return []
+
+            # 4) Paginate and parse rows only (FAST)
+            for page_num in range(1, MAX_PAGES + 1):
+                page.wait_for_timeout(1200)
+                html = page.content()
+                docs = parse_indonesia_html(html)
+
+                if not docs:
+                    print(f"    Page {page_num}: 0 docs")
+                    break
+
+                # Stop if next page repeats same content
+                signature = tuple((d["doc_id"], d["title"], d["valid_to"]) for d in docs)
+                if signature in seen_page_signatures:
+                    print(f"    Page {page_num}: repeated content detected, stopping")
+                    break
+                seen_page_signatures.add(signature)
+
+                all_docs.extend(docs)
+                print(f"    Page {page_num}: {len(docs)} docs (running total: {len(all_docs)})")
+
+                # Find next button
+                next_link = page.locator("a:has(.pagination-next)").first
+                if next_link.count() == 0:
+                    break
+
+                classes = (next_link.get_attribute("class") or "").lower()
+                if "disabled" in classes:
+                    break
+
+                try:
+                    next_link.click()
+                except Exception:
+                    break
+
+        finally:
+            browser.close()
+
+    docs = dedupe(all_docs)
+    print(f"    Indonesia: {len(docs)} total documents")
+    return docs
 
 
 def scrape(src):
@@ -638,8 +851,16 @@ def scrape(src):
                 print(f"    Playwright error: {e}")
         print("    WARNING: Playwright not available for Hong Kong")
         return []
-
-
+    
+    # Indonesia needs login + SUP tab click + pagination
+    if src.get("id") == "indonesia_iwish":
+        if playwright_available():
+            try:
+                return scrape_indonesia(src, language)
+            except Exception as e:
+                print(f"    Playwright error: {e}")
+        print("    WARNING: Playwright not available for Indonesia")
+        return []
 
     # Pick the right parser for other sites
     if "aim-india" in url:
@@ -763,10 +984,13 @@ def diff(old, new_docs, source_id=""):
             expired.append(new_doc)
 
     # Also include brand-new docs that already appear expired on first sight.
-    for i in sorted(new_ids - old_ids):
-        new_doc = new_map[i]
-        if is_expired(new_doc):
-            expired.append(new_doc)
+    # Only calculate expired AFTER first run
+    if old_ids:   # <-- this means NOT first run
+        for i in sorted(old_ids & new_ids):
+            old_doc = old[i]
+            new_doc = new_map[i]
+            if (not is_expired(old_doc)) and is_expired(new_doc):
+                expired.append(new_doc)
 
     return {
         "added":   added,
@@ -922,6 +1146,7 @@ def generate_excel(all_results, run_time):
 
         is_india     = "aim-india"            in res["source_url"]
         is_australia = "airservicesaustralia" in res["source_url"]
+        is_indonesia = "iwish.kemenhub.go.id" in res["source_url"]
 
         ws2.merge_cells("A1:F1")
         ws2["A1"].value     = sanitize(f"{res['source_name']}  -  {TODAY}")
@@ -956,6 +1181,12 @@ def generate_excel(all_results, run_time):
             row = write_section(ws2, row,
                 f"NEWLY ADDED  ({len(d['added'])})", added_rows,
                 ["Doc ID", "Document Title", "Published Date", "Effective Date", "URL"], COLORS["added"])
+        elif is_indonesia:
+            added_rows = [[x["doc_id"], x["title"], x["published_date"], x["effective_date"], x["valid_to"], x["url"]] for x in d["added"]]
+            row = write_section(ws2, row,
+                f"NEWLY ADDED  ({len(d['added'])})", added_rows,
+                ["Doc ID", "Document Title", "Published Date", "Effective Date", "Expires On", "URL"], COLORS["added"])
+
         else:
             row = write_section(ws2, row,
                 f"NEWLY ADDED  ({len(d['added'])})",
@@ -972,6 +1203,11 @@ def generate_excel(all_results, run_time):
             row = write_section(ws2, row,
                 f"DELETED / REMOVED  ({len(d['deleted'])})", deleted_rows,
                 ["Doc ID", "Document Title", "Published Date", "Effective Date", "Last Known URL"], COLORS["deleted"])
+        elif is_indonesia:
+            deleted_rows = [[x["doc_id"], x["title"], x["published_date"], x["effective_date"], x["valid_to"], x["url"]] for x in d["deleted"]]
+            row = write_section(ws2, row,
+                f"DELETED / REMOVED  ({len(d['deleted'])})", deleted_rows,
+                ["Doc ID", "Document Title", "Published Date", "Effective Date", "Expires On", "Last Known URL"], COLORS["deleted"])
         else:
             row = write_section(ws2, row,
                 f"DELETED / REMOVED  ({len(d['deleted'])})",
