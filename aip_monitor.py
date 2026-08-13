@@ -3,7 +3,8 @@
 #  All settings are in config.py
 #
 #  What this does:
-#    1. Scrapes AIP supplement pages for India and France
+#    1. Scrapes AIP supplement pages for India, France, Australia,
+#       Hong Kong, Indonesia, and Canada
 #    2. Compares against the last saved snapshot
 #    3. Detects added, deleted, updated, and expired documents
 #    4. Saves an Excel report in the /reports folder
@@ -30,6 +31,7 @@ warnings.filterwarnings("ignore")  # hides SSL warnings in terminal
 import config as CFG
 
 TODAY = date.today()
+BASE_DIR = Path(__file__).resolve().parent
 
 HEADERS = {
     "User-Agent": (
@@ -38,6 +40,13 @@ HEADERS = {
         "Chrome/120.0.0.0 Safari/537.36"
     )
 }
+
+
+def resolve_storage_dir(path_value):
+    p = Path(path_value)
+    if not p.is_absolute():
+        p = BASE_DIR / p
+    return p
 
 
 # =============================================================
@@ -277,6 +286,210 @@ def extract_dates(text):
         return None, found[0]
     return None, None
 
+# =============================================================
+#  ARGENTINA HELPERS
+# =============================================================
+
+ARG_MONTHS = {
+    "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6,
+    "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
+}
+
+ARG_ENGLISH_START_WORDS = (
+    "CHANGE", "CHANGES","MODIFICATION", "MODIFICATIONS","TEMPORARY","RUNWAY", "RUNWAYS",
+    "DISSEMINATION","AMENDMENT", "AMENDMENTS","AIP","INSTALLATION", "INSTALLATIONS",
+    "IMPLEMENTATION","OPERATION", "OPERATING", "OPERATIONAL","CLOSURE","AVAILABILITY","NEW", "NEWS",
+    "SERVICE", "SERVICES","HANDLING","CUSTOMS","FUEL","ICAO","RADAR","INSTRUMENTAL",
+    "PROCEDURE", "PROCEDURES","CHART", "CHARTS",
+)
+
+
+def parse_argentina_date(text):
+    """
+    Argentina publication date examples:
+      26-Jun-26
+      26-Jun-2026
+    """
+    text = normalize_compare_text(text)
+    m = re.search(r"\b(\d{1,2})-([A-Za-z]{3})-(\d{2,4})\b", text)
+    if not m:
+        return None
+
+    day = int(m.group(1))
+    mon = ARG_MONTHS.get(m.group(2).upper())
+    year = int(m.group(3))
+
+    if year < 100:
+        year += 2000
+
+    if not mon:
+        return None
+
+    try:
+        return date(year, mon, day)
+    except Exception:
+        return None
+
+
+def normalize_argentina_text(text):
+    text = unicodedata.normalize("NFKC", text or "")
+    text = text.replace("\u2013", "-").replace("\u2014", "-").replace("\u2212", "-")
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def looks_like_english_phrase(text):
+    u = normalize_argentina_text(text).upper()
+    return any(u.startswith(w + " ") or u == w or u.startswith(w + "S ") for w in ARG_ENGLISH_START_WORDS)
+
+
+def clean_argentina_title_end(text):
+    """
+    Keeps official suffix like:
+      (ESP/ENG) - TEMP
+      (ESP/ENG) - PERM
+    and removes dangling repeated dashes.
+    """
+    text = normalize_argentina_text(text)
+
+    # Normalize spaces around hyphens
+    text = re.sub(r"\s*-\s*", " - ", text)
+
+    # Remove repeated trailing separators
+    text = re.sub(r"(?:\s*-\s*)+$", "", text).strip()
+
+    return text
+
+
+def official_english_argentina_title(raw_title):
+    """
+    Argentina titles can appear in multiple forms:
+
+    1) Bilingual:
+       SPANISH / ENGLISH (ESP/ENG) - PERM
+
+    2) Already English:
+       AD SAN CARLOS...: CHANGES IN AIP PARTS AD 2.3 ... - PERM
+
+    3) Already English with AIRAC effective metadata:
+       LA RIOJA / CAPT. VICENTE ALMONACID (LAR/SANL):
+       MODIFICATIONS IN AIP VOL. II (AD) - INSTRUMENTAL FLIGHT PROCEDURE CHARTS
+       (ESP/ENG) (Eff: 10-JUL-25) - AIRAC
+
+    We never machine-translate here.
+    We extract the official English portion if it exists.
+    Otherwise we keep the original cleaned title.
+    """
+    title = normalize_argentina_text(raw_title)
+
+    if not title:
+        return ""
+
+    # Normalize dash variants and whitespace.
+    title = title.replace("\u2013", "-").replace("\u2014", "-").replace("\u2212", "-")
+    title = re.sub(r"\s*-\s*", " - ", title)
+    title = re.sub(r"\s+", " ", title).strip()
+
+    # Capture status/metadata suffix from the END of title.
+    # Handles:
+    #   (ESP/ENG) - TEMP
+    #   (ESP/ENG) - PERM
+    #   (ESP/ENG) (Eff: 10-JUL-25) - AIRAC
+    #   - TEMP
+    #   - PERM
+    #   - AIRAC
+    suffix = ""
+
+    suffix_match = re.search(
+        r"(?P<suffix>(?:\(ESP/ENG\)\s*)?(?:\(Eff:\s*\d{1,2}-[A-Za-z]{3}-\d{2,4}\)\s*)?-\s*(?:TEMP|PERM|AIRAC)\b)\s*$",
+        title,
+        flags=re.IGNORECASE
+    )
+
+    if suffix_match:
+        suffix = normalize_argentina_text(suffix_match.group("suffix")).upper()
+        suffix = re.sub(r"\s*-\s*", " - ", suffix).strip()
+        core = title[:suffix_match.start()].strip()
+    else:
+        core = title.strip()
+
+    upper_core = core.upper()
+
+    # Detect titles that are already English after the colon.
+    # This covers:
+    #   AD SAN CARLOS...: CHANGES IN AIP...
+    #   LA RIOJA...: MODIFICATIONS IN AIP...
+    already_english_markers = [
+        ": CHANGES ",
+        ": CHANGE ",
+        ": MODIFICATIONS ",
+        ": MODIFICATION ",
+        ": TEMPORARY ",
+        ": AMENDMENTS ",
+        ": AMENDMENT ",
+        ": RUNWAY ",
+        ": RUNWAYS ",
+        ": DISSEMINATION ",
+        ": OPERATING ",
+        ": OPERATION ",
+        ": INSTRUMENTAL ",
+        ": IMPLEMENTATION ",
+        ": INSTALLATION ",
+        ": AVAILABILITY ",
+    ]
+
+    if any(marker in upper_core for marker in already_english_markers):
+        final_title = core
+
+        if suffix and suffix not in final_title.upper():
+            final_title = f"{final_title} {suffix}"
+
+        return clean_argentina_title_end(final_title)
+
+    # Keep location/aerodrome prefix before colon.
+    # Example:
+    #   AD BAHÍA BLANCA / COMANDANTE ESPORA (BCA/SAZB): Spanish / English
+    # becomes:
+    #   AD BAHÍA BLANCA / COMANDANTE ESPORA (BCA/SAZB): English
+    prefix = ""
+    body = core
+
+    if ":" in core:
+        possible_prefix, possible_body = core.split(":", 1)
+        prefix = possible_prefix.strip() + ":"
+        body = possible_body.strip()
+
+    # Find bilingual separator where right side starts like official English.
+    # Important: do NOT break location slashes like:
+    #   LA RIOJA / CAPT. VICENTE ALMONACID
+    english_start_regex = "|".join(ARG_ENGLISH_START_WORDS)
+
+    matches = list(re.finditer(
+        r"\s+/\s+(?=(" + english_start_regex + r")\b)",
+        body,
+        flags=re.IGNORECASE
+    ))
+
+    if matches:
+        english_part = body[matches[-1].end():].strip()
+    else:
+        # Fallback: split by slash and pick last segment that looks English.
+        parts = [p.strip() for p in re.split(r"\s+/\s+", body) if p.strip()]
+        english_candidates = [p for p in parts if looks_like_english_phrase(p)]
+
+        if english_candidates:
+            english_part = english_candidates[-1]
+        else:
+            # Last resort: keep original cleaned title.
+            english_part = body
+
+    english_part = clean_argentina_title_end(english_part)
+
+    if suffix and suffix not in english_part.upper():
+        english_part = f"{english_part} {suffix}"
+
+    final_title = f"{prefix} {english_part}".strip() if prefix else english_part
+    return clean_argentina_title_end(final_title)
 
 # =============================================================
 #  PARSERS  --  one per site since each has a different layout
@@ -344,6 +557,131 @@ def parse_india(html):
     docs.sort(key=sort_key, reverse=True)
     return docs
 
+
+def parse_canada_date(text):
+    text = (text or "").strip()
+    try:
+        return datetime.strptime(text, "%B %d, %Y").date()
+    except Exception:
+        return None
+
+
+def parse_canada(html):
+    soup = BeautifulSoup(html, "html.parser")
+    docs = []
+
+    # ONLY look inside the main results container.
+    # The "Cancelled AIP Supplements" section at the bottom of the page
+    # lives OUTSIDE this div, so it will never be included.
+    container = soup.find("div", id="col_aimfilter_result")
+    if not container:
+        return docs
+
+    cards = container.find_all("div", class_=lambda c: c and "card-service-notice" in c)
+
+    for card in cards:
+        h2 = card.find("h2")
+        a = card.find("a", href=True)
+        if not h2 or not a:
+            continue
+
+        title = re.sub(r"\s+", " ", h2.get_text(" ", strip=True)).strip()
+
+        # Belt-and-suspenders: never include a card that literally says "Cancelled"
+        if re.search(r"\bcancelled\b", title, flags=re.IGNORECASE):
+            continue
+
+        href = a["href"]
+        full_url = href if href.startswith("http") else urljoin("https://www.navcanada.ca", href)
+
+        # Prefer "SUP NNN/YYYY" pattern anchored to the SUP prefix
+        doc_match = re.search(r"\bSUP\s+(\d{2,3}/\d{4})\b", title, flags=re.IGNORECASE)
+        if not doc_match:
+            doc_match = re.search(r"\b(\d{2,3}/\d{4})\b", title)
+        doc_id = f"SUP {doc_match.group(1)}" if doc_match else title.split(":")[0].strip()
+
+        effective_date = None
+        for p in card.find_all("p"):
+            spans = p.find_all("span")
+            if len(spans) < 2:
+                continue
+            label = spans[0].get_text(" ", strip=True).lower()
+            if label == "effective from":
+                effective_date = parse_canada_date(spans[1].get_text(" ", strip=True))
+                break
+
+        docs.append({
+            "doc_id":         doc_id,
+            "title":          title,
+            "url":            full_url,
+            "published_date": "",
+            "effective_date": str(effective_date) if effective_date else "",
+            "valid_from":     str(effective_date) if effective_date else "",
+            "valid_to":       "",
+        })
+
+    return docs
+
+def parse_argentina(html):
+    """
+    Argentina ANAC SUP table.
+
+    Columns:
+      Nr. | Título | Publicación
+
+    We extract official English from bilingual title.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    docs = []
+    seen = set()
+
+    table = soup.find("table", id="datatable")
+    if not table:
+        return docs
+
+    tbody = table.find("tbody") or table
+
+    for row in tbody.find_all("tr"):
+        cells = row.find_all("td")
+        if len(cells) < 3:
+            continue
+
+        number = cells[0].get_text(" ", strip=True)
+        title_cell = cells[1]
+        pub_cell = cells[2]
+
+        if not number or not re.search(r"\bA\s*\d+/\d+\b", number, flags=re.IGNORECASE):
+            continue
+
+        link = title_cell.find("a", href=True)
+        if not link:
+            continue
+
+        raw_title = link.get_text(" ", strip=True) or title_cell.get_text(" ", strip=True)
+        title = official_english_argentina_title(raw_title)
+
+        href = urljoin("https://ais.anac.gob.ar", link["href"])
+        published_date = parse_argentina_date(pub_cell.get_text(" ", strip=True))
+
+        # Normalize doc id: "A 165/26" -> "ARG-A-165-26"
+        clean_number = re.sub(r"\s+", " ", number).strip().upper()
+        doc_id = "ARG-" + clean_number.replace(" ", "-").replace("/", "-")
+
+        if doc_id in seen:
+            continue
+        seen.add(doc_id)
+
+        docs.append({
+            "doc_id":         doc_id,
+            "title":          f"{clean_number} - {title}",
+            "url":            href,
+            "published_date": str(published_date) if published_date else "",
+            "effective_date": "",
+            "valid_from":     str(published_date) if published_date else "",
+            "valid_to":       "",
+        })
+
+    return docs
 
 def parse_australia(html):
     # Australia: Document Number | Title | Published Date | Effective Date
@@ -632,6 +970,284 @@ def scrape_australia(url: str, language: str) -> list:
     return docs
 
 
+def scrape_canada(url: str, language: str) -> list:
+    from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+
+    docs = []
+    seen_signatures = set()
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            headless=True,
+            args=["--no-sandbox", "--disable-dev-shm-usage"]
+        )
+        page = browser.new_page()
+        page.set_extra_http_headers({"User-Agent": HEADERS["User-Agent"]})
+
+        try:
+            page.goto(url, timeout=60000, wait_until="domcontentloaded")
+
+            # Cookie banner
+            for selector in [
+                "#onetrust-accept-btn-handler",
+                "button:has-text('Accept')",
+                "button:has-text('Accept All')",
+                "button:has-text('I Accept')",
+            ]:
+                try:
+                    btn = page.locator(selector).first
+                    if btn.count() > 0 and btn.is_visible():
+                        btn.click(timeout=2000)
+                        page.wait_for_timeout(1200)
+                        break
+                except Exception:
+                    continue
+
+            try:
+                page.wait_for_selector("#col_aimfilter_result .card.card-service-notice", timeout=25000)
+            except PWTimeout:
+                page.wait_for_timeout(3000)
+
+            # Try to read "Page 1 of N" so we know exactly how many pages to expect
+            total_pages = None
+            try:
+                indicator = page.locator("text=/Page\\s+\\d+\\s+of\\s+\\d+/i").first
+                if indicator.count() > 0:
+                    txt = indicator.inner_text()
+                    m = re.search(r"of\s+(\d+)", txt, flags=re.IGNORECASE)
+                    if m:
+                        total_pages = int(m.group(1))
+                        print(f"    Canada: detected {total_pages} total pages")
+            except Exception:
+                pass
+
+            # Also try to read "N Results Total" for a sanity check at the end
+            expected_total = None
+            try:
+                results_el = page.locator("text=/\\d+\\s+Results\\s+Total/i").first
+                if results_el.count() > 0:
+                    m = re.search(r"(\d+)\s+Results", results_el.inner_text(), flags=re.IGNORECASE)
+                    if m:
+                        expected_total = int(m.group(1))
+                        print(f"    Canada: site reports {expected_total} results total")
+            except Exception:
+                pass
+
+            max_pages = total_pages if total_pages else 20
+            page_count = 0
+
+            while page_count < max_pages:
+                page_count += 1
+
+                # Make sure at least one card is on screen before parsing
+                try:
+                    page.wait_for_selector("#col_aimfilter_result .card.card-service-notice", timeout=15000)
+                except PWTimeout:
+                    pass
+
+                # Small settle time so the whole list finishes rendering
+                page.wait_for_timeout(1200)
+
+                html = page.content()
+                page_docs = parse_canada(html)
+
+                # Signature = set of doc_ids on this page.
+                # If we see the exact same set twice → pagination is stuck, stop.
+                signature = tuple(sorted(d["doc_id"] for d in page_docs))
+                if signature and signature in seen_signatures:
+                    print(f"    Canada page {page_count}: repeated content, stopping")
+                    break
+                if signature:
+                    seen_signatures.add(signature)
+
+                docs.extend(page_docs)
+                print(f"    Canada page {page_count}: {len(page_docs)} docs "
+                      f"(running total: {len(docs)})")
+
+                # Stop if we've hit the reported total page count
+                if total_pages and page_count >= total_pages:
+                    break
+
+                # Find Next button
+                next_btn = page.locator("a.btn-next:not(.disabled)").first
+                if next_btn.count() == 0:
+                    print(f"    Canada: no active Next button, stopping at page {page_count}")
+                    break
+
+                # Record the first card title BEFORE click, so we can wait for it to change
+                try:
+                    first_card_before = page.locator(
+                        "#col_aimfilter_result .card.card-service-notice h2"
+                    ).first.inner_text().strip()
+                except Exception:
+                    first_card_before = ""
+
+                try:
+                    next_btn.click(timeout=5000)
+                except Exception as e:
+                    print(f"    Canada: next click failed: {e}")
+                    break
+
+                # Wait for the first card text to actually change (real page turn),
+                # instead of trusting a fixed timeout.
+                if first_card_before:
+                    try:
+                        page.wait_for_function(
+                            """(before) => {
+                                const el = document.querySelector(
+                                    '#col_aimfilter_result .card.card-service-notice h2'
+                                );
+                                return el && el.innerText.trim() !== before;
+                            }""",
+                            arg=first_card_before,
+                            timeout=12000
+                        )
+                    except Exception:
+                        # Fallback if wait_for_function didn't trigger
+                        page.wait_for_timeout(2500)
+                else:
+                    page.wait_for_timeout(2500)
+
+        finally:
+            browser.close()
+
+    docs = dedupe(docs)
+
+    # Sanity check log
+    if expected_total and len(docs) != expected_total:
+        print(f"    Canada WARNING: parsed {len(docs)} but site reports {expected_total}")
+    print(f"    Found {len(docs)} documents")
+    return docs
+
+def scrape_argentina(src: dict, language: str) -> list:
+    """
+    Argentina ANAC:
+      - open SUP page
+      - make sure "solo vigentes" is checked
+      - open Serie A
+      - paginate all DataTables pages
+      - parse official English titles from bilingual text
+    """
+    from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+
+    url = src["url"]
+    all_docs = []
+    seen_page_signatures = set()
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            headless=True,
+            args=["--no-sandbox", "--disable-dev-shm-usage"]
+        )
+        page = browser.new_page()
+        page.set_extra_http_headers({"User-Agent": HEADERS["User-Agent"]})
+
+        try:
+            print("    [Argentina] Opening ANAC SUP page...")
+            page.goto(url, timeout=60000, wait_until="domcontentloaded")
+
+            try:
+                page.wait_for_selector("#datatable", timeout=30000)
+            except PWTimeout:
+                page.wait_for_timeout(3000)
+
+            # Select only current/in-force supplements.
+            for sel in [
+                "#active",
+                "input#active",
+                "input[type='checkbox']"
+            ]:
+                box = page.locator(sel).first
+                if box.count() > 0:
+                    try:
+                        if not box.is_checked():
+                            box.check()
+                            page.wait_for_timeout(1200)
+                    except Exception:
+                        pass
+                    break
+
+            # Make sure Serie A tab is selected.
+            for sel in [
+                "a:has-text('Serie A')",
+                "a:has-text('Series A')"
+            ]:
+                tab = page.locator(sel).first
+                if tab.count() > 0:
+                    try:
+                        tab.click()
+                        page.wait_for_timeout(1500)
+                    except Exception:
+                        pass
+                    break
+
+            try:
+                page.wait_for_selector("#datatable tbody tr", timeout=15000)
+            except PWTimeout:
+                print("    WARNING: Argentina table rows did not load")
+                return []
+
+            page_num = 1
+            max_pages = 50
+
+            while page_num <= max_pages:
+                page.wait_for_timeout(800)
+                html = page.content()
+                page_docs = parse_argentina(html)
+
+                if not page_docs:
+                    print(f"    Argentina page {page_num}: 0 docs, stopping")
+                    break
+
+                signature = tuple((d["doc_id"], d["title"], d["published_date"]) for d in page_docs)
+                if signature in seen_page_signatures:
+                    print(f"    Argentina page {page_num}: repeated content detected, stopping")
+                    break
+
+                seen_page_signatures.add(signature)
+                all_docs.extend(page_docs)
+
+                print(f"    Argentina page {page_num}: {len(page_docs)} docs "
+                      f"(running total: {len(all_docs)})")
+
+                # DataTables next button.
+                next_btn = page.locator("#datatable_next:not(.disabled) a, a.paginate_button.next:not(.disabled)").first
+
+                if next_btn.count() == 0:
+                    # Fallback for Spanish label "Siguiente"
+                    next_btn = page.locator("a:has-text('Siguiente')").first
+
+                if next_btn.count() == 0:
+                    break
+
+                parent_class = (next_btn.evaluate("el => el.parentElement ? el.parentElement.className : el.className") or "").lower()
+                own_class = (next_btn.get_attribute("class") or "").lower()
+
+                if "disabled" in parent_class or "disabled" in own_class:
+                    break
+
+                try:
+                    next_btn.click(timeout=5000)
+                    page.wait_for_timeout(1200)
+                    page_num += 1
+                except Exception:
+                    break
+
+        finally:
+            browser.close()
+
+    docs = dedupe(all_docs)
+
+    def sort_key(d):
+        m = re.search(r"ARG-A-(\d+)-(\d+)", d["doc_id"])
+        if m:
+            return (2000 + int(m.group(2)), int(m.group(1)))
+        return (0, 0)
+
+    docs.sort(key=sort_key, reverse=True)
+    print(f"    Argentina: {len(docs)} total documents")
+    return docs
+
 def scrape_hongkong(url: str, language: str) -> list:
     from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 
@@ -693,23 +1309,19 @@ def scrape_indonesia(src: dict, language: str) -> list:
     login_info = src.get("login", {})
     USERNAME = login_info.get("username", "").strip()
     PASSWORD = login_info.get("password", "").strip()
-
     if not USERNAME or not PASSWORD:
         print("    WARNING: Indonesia login credentials missing in config.py")
         return []
 
-    LOGIN_URL = "https://iwish.kemenhub.go.id/login"
+    LOGIN_URL  = "https://iwish.kemenhub.go.id/login"
     MODULE_URL = "https://iwish.kemenhub.go.id/e-aip/modul"
-    MAX_PAGES = 30
+    MAX_PAGES  = 60
 
     all_docs = []
-    seen_page_signatures = set()
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(
-            headless=True,
-            args=["--no-sandbox", "--disable-dev-shm-usage"]
-        )
+            headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
         page = browser.new_page()
         page.set_extra_http_headers({"User-Agent": HEADERS["User-Agent"]})
 
@@ -718,111 +1330,1114 @@ def scrape_indonesia(src: dict, language: str) -> list:
             print("    [Indonesia] Logging in...")
             page.goto(LOGIN_URL, timeout=30000, wait_until="domcontentloaded")
             page.wait_for_timeout(1500)
-
-            for sel in [
-                "input[type='email']",
-                "input[name='email']",
-                "input[name='username']",
-                "input[placeholder*='mail']"
-            ]:
+            for sel in ["input[type='email']", "input[name='email']",
+                        "input[name='username']", "input[placeholder*='mail']"]:
                 if page.locator(sel).count() > 0:
-                    page.fill(sel, USERNAME)
-                    break
-
-            for sel in [
-                "input[type='password']",
-                "input[name='password']",
-                "input[name='passcode']"
-            ]:
+                    page.fill(sel, USERNAME); break
+            for sel in ["input[type='password']", "input[name='password']",
+                        "input[name='passcode']"]:
                 if page.locator(sel).count() > 0:
-                    page.fill(sel, PASSWORD)
-                    break
-
-            for sel in [
-                "button[type='submit']",
-                "input[type='submit']",
-                "button:has-text('Login')",
-                "button:has-text('Sign In')"
-            ]:
+                    page.fill(sel, PASSWORD); break
+            for sel in ["button[type='submit']", "input[type='submit']",
+                        "button:has-text('Login')", "button:has-text('Sign In')"]:
                 btn = page.locator(sel)
                 if btn.count() > 0 and btn.first.is_visible():
-                    btn.first.click()
-                    break
-
+                    btn.first.click(); break
             page.wait_for_load_state("networkidle")
-
             if "login" in page.url.lower():
                 print("    WARNING: Indonesia login failed")
                 return []
 
-            # 2) Open module page
+            # 2) Module page + SUP tab
             print("    [Indonesia] Opening module page...")
             page.goto(MODULE_URL, timeout=30000, wait_until="domcontentloaded")
             page.wait_for_load_state("networkidle")
 
-            # 3) Click SUP tab
             print("    [Indonesia] Opening SUP tab...")
             sup_opened = False
-            for sel in [
-                "a[href='#tabsup']",
-                "a:has-text('SUP')"
-            ]:
+            for sel in ["a[href='#tabsup']", "a:has-text('SUP')"]:
                 tab = page.locator(sel)
                 if tab.count() > 0 and tab.first.is_visible():
-                    tab.first.click()
-                    sup_opened = True
-                    break
-
+                    tab.first.click(); sup_opened = True; break
             if not sup_opened:
                 print("    WARNING: Could not open Indonesia SUP tab")
                 return []
-
             try:
                 page.wait_for_selector("tr.datagrid-row", timeout=10000)
             except PWTimeout:
                 print("    WARNING: Indonesia SUP rows did not load")
                 return []
 
-            # 4) Paginate and parse rows only (FAST)
+            # 3) Bump rows-per-page to 50 (max) => fewer pages, fewer failures
+            try:
+                page.select_option("select.pagination-page-list", "50")
+                page.wait_for_timeout(2500)
+                page.wait_for_selector("tr.datagrid-row", timeout=15000)
+                print("    [Indonesia] Set rows per page to 50")
+            except Exception as e:
+                print(f"    [Indonesia] Could not set page size, staying default ({e})")
+
+            # 4) Figure out how many pages/items there are (for a hard bound)
+            total_pages = None
+            try:
+                ptext = page.locator("div.datagrid-pager").first.inner_text()
+                mi = re.search(r"of\s+(\d+)\s+items", ptext, flags=re.IGNORECASE)
+                if mi:
+                    total_items = int(mi.group(1))
+                    total_pages = (total_items + 49) // 50
+                    print(f"    [Indonesia] site reports {total_items} items -> {total_pages} pages")
+                else:
+                    mp = re.search(r"of\s+(\d+)", ptext)
+                    if mp:
+                        total_pages = int(mp.group(1))
+                        print(f"    [Indonesia] detected {total_pages} pages")
+            except Exception:
+                pass
+
+            def first_row_text():
+                try:
+                    return page.locator("tr.datagrid-row").first.inner_text().strip()
+                except Exception:
+                    return ""
+
+            # 5) Paginate — parse each page, then advance with retry on failure
             for page_num in range(1, MAX_PAGES + 1):
-                page.wait_for_timeout(1200)
-                html = page.content()
-                docs = parse_indonesia_html(html)
+                # make sure rows are present (retry if a page load failed / empty)
+                loaded = False
+                for _ in range(3):
+                    if page.locator("tr.datagrid-row").count() > 0:
+                        loaded = True; break
+                    page.wait_for_timeout(1500)
+                if not loaded:
+                    print(f"    Page {page_num}: no rows after retries, stopping")
+                    break
 
+                page.wait_for_timeout(500)
+                docs = parse_indonesia_html(page.content())
                 if not docs:
-                    print(f"    Page {page_num}: 0 docs")
+                    print(f"    Page {page_num}: 0 docs, stopping")
                     break
-
-                # Stop if next page repeats same content
-                signature = tuple((d["doc_id"], d["title"], d["valid_to"]) for d in docs)
-                if signature in seen_page_signatures:
-                    print(f"    Page {page_num}: repeated content detected, stopping")
-                    break
-                seen_page_signatures.add(signature)
-
                 all_docs.extend(docs)
                 print(f"    Page {page_num}: {len(docs)} docs (running total: {len(all_docs)})")
 
-                # Find next button
-                next_link = page.locator("a:has(.pagination-next)").first
-                if next_link.count() == 0:
+                if total_pages and page_num >= total_pages:
                     break
 
-                classes = (next_link.get_attribute("class") or "").lower()
-                if "disabled" in classes:
-                    break
+                # advance to next page, retrying if the row set doesn't change
+                before = first_row_text()
+                advanced = False
+                for attempt in range(3):
+                    nxt = page.locator("a.pagination-next, a:has(.pagination-next)").first
+                    if nxt.count() == 0:
+                        break
+                    cls = (nxt.get_attribute("class") or "").lower()
+                    if "disabled" in cls:
+                        break
+                    try:
+                        nxt.click(timeout=5000)
+                    except Exception:
+                        pass
+                    try:
+                        page.wait_for_function(
+                            """(b) => {
+                                const r = document.querySelector('tr.datagrid-row');
+                                return r && r.innerText.trim() !== b;
+                            }""",
+                            arg=before, timeout=9000)
+                        advanced = True
+                        break
+                    except Exception:
+                        # transient (e.g. ERR_EMPTY_RESPONSE) -> wait & retry the click
+                        page.wait_for_timeout(1800)
 
-                try:
-                    next_link.click()
-                except Exception:
+                if not advanced:
+                    print(f"    Page {page_num}: could not advance (end or repeated failure), stopping")
                     break
 
         finally:
             browser.close()
 
-    docs = dedupe(all_docs)
+    docs = dedupe(all_docs)   # dedup by doc_id — safety against any repeat
     print(f"    Indonesia: {len(docs)} total documents")
     return docs
+
+# =============================================================
+#  NEW SOURCES: Latvia, Austria, Algeria (static) +
+#               South Africa & Naviair (multi-country)
+# =============================================================
+
+def norm(text):
+    s = unicodedata.normalize("NFKC", text or "")
+    s = s.replace("\u2013", "-").replace("\u2014", "-").replace("\u2212", "-")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+# ---------- LATVIA ----------
+_LV_MONTHS = {"JAN":1,"FEB":2,"MAR":3,"APR":4,"MAY":5,"JUN":6,
+              "JUL":7,"AUG":8,"SEP":9,"OCT":10,"NOV":11,"DEC":12}
+
+def _lv_date(token):
+    m = re.match(r"(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})", token.strip())
+    if not m:
+        return None
+    mon = _LV_MONTHS.get(m.group(2).upper())
+    if not mon:
+        return None
+    try:
+        return date(int(m.group(3)), mon, int(m.group(1)))
+    except Exception:
+        return None
+
+def parse_latvia(html):
+    soup = BeautifulSoup(html, "html.parser")
+    docs, seen = [], set()
+    table = soup.find("table", class_="data-grid")
+    if not table:
+        return docs
+    for row in table.find_all("tr"):
+        cells = row.find_all("td")
+        if len(cells) < 3:
+            continue
+        link = cells[0].find("a", class_="file-list-pdf", href=True) or \
+               cells[0].find("a", href=lambda h: h and h.lower().endswith(".pdf"))
+        if not link:
+            continue
+        label = norm(link.get_text(" ", strip=True))
+        m = re.search(r"SUP\s*(\d{2,3})/(\d{4})", label, flags=re.IGNORECASE)
+        if not m:
+            continue
+        number, year = m.group(1), m.group(2)
+        doc_id = f"LV-SUP-{number}-{year}"
+        if doc_id in seen:
+            continue
+        seen.add(doc_id)
+        href = link["href"]
+        full = href if href.startswith("http") else urljoin("https://ais.lgs.lv", href)
+        toks = re.findall(r"\d{1,2}\s+[A-Za-z]{3}\s+\d{4}", norm(cells[1].get_text(" ", strip=True)))
+        vf = _lv_date(toks[0]) if len(toks) >= 1 else None
+        vt = _lv_date(toks[1]) if len(toks) >= 2 else None
+        desc = norm(cells[2].get_text(" ", strip=True))
+        docs.append({"doc_id": doc_id, "title": f"{label} - {desc}" if desc else label,
+                     "url": full, "valid_from": str(vf) if vf else "", "valid_to": str(vt) if vt else ""})
+    docs.sort(key=lambda d: (lambda m: (int(m.group(2)), int(m.group(1))) if m else (0, 0))(
+        re.search(r"LV-SUP-(\d+)-(\d+)", d["doc_id"])), reverse=True)
+    return docs
+
+
+# ---------- AUSTRIA ----------
+AUSTRIA_BASE = "https://www.austrocontrol.at/en/pilots/pre-flight_preparation/aim_products/"
+
+def _at_date(token):
+    m = re.match(r"(\d{2})\.(\d{2})\.(\d{4})", token.strip())
+    if not m:
+        return None
+    try:
+        return date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+    except Exception:
+        return None
+
+def parse_austria(html):
+    soup = BeautifulSoup(html, "html.parser")
+    docs, seen = [], set()
+    for a in soup.find_all("a", href=lambda h: h and "LO_SUP" in h):
+        href = a["href"]
+        file_name = href.rsplit("/", 1)[-1]
+        m = re.search(r"LO_SUP_(\d{4})_(\d+)", file_name, flags=re.IGNORECASE)
+        if not m:
+            continue
+        year, number = m.group(1), m.group(2).zfill(2)
+        doc_id = f"AT-SUP-{number}-{year}"
+        if doc_id in seen:
+            continue
+        seen.add(doc_id)
+        title = norm(a.get("title") or a.get_text(" ", strip=True))
+        full = href if href.startswith("http") else urljoin(AUSTRIA_BASE, href)
+        vf = vt = ""
+        row = a.find_parent("tr")
+        if row:
+            for td in row.find_all("td"):
+                mm = re.search(r"(\d{2}\.\d{2}\.\d{4})\s*-\s*(UFN|\d{2}\.\d{2}\.\d{4})",
+                               norm(td.get_text(" ", strip=True)), flags=re.IGNORECASE)
+                if mm:
+                    d1 = _at_date(mm.group(1)); vf = str(d1) if d1 else ""
+                    if mm.group(2).upper() != "UFN":
+                        d2 = _at_date(mm.group(2)); vt = str(d2) if d2 else ""
+                    break
+        docs.append({"doc_id": doc_id,
+                     "title": f"SUP {number}/{year} - {title}" if title else f"SUP {number}/{year}",
+                     "url": full, "valid_from": vf, "valid_to": vt})
+    docs.sort(key=lambda d: (lambda m: (int(m.group(2)), int(m.group(1))) if m else (0, 0))(
+        re.search(r"AT-SUP-(\d+)-(\d+)", d["doc_id"])), reverse=True)
+    return docs
+
+
+# ---------- ALGERIA ----------
+ALGERIA_BASE = "https://www.sia-enna.dz/"
+_DZ_MONTHS = {"JAN":1,"FEB":2,"MAR":3,"APR":4,"MAY":5,"JUN":6,
+              "JUL":7,"AUG":8,"SEP":9,"OCT":10,"NOV":11,"DEC":12}
+
+def _dz_date(token):
+    m = re.match(r"(\d{1,2})\s+([A-Za-z]{3})\s+(\d{2,4})", token.strip())
+    if not m:
+        return None
+    mon = _DZ_MONTHS.get(m.group(2).upper())
+    y = int(m.group(3)); y += 2000 if y < 100 else 0
+    if not mon:
+        return None
+    try:
+        return date(y, mon, int(m.group(1)))
+    except Exception:
+        return None
+
+def parse_algeria(html):
+    soup = BeautifulSoup(html, "html.parser")
+    docs, seen = [], set()
+    table = soup.find("table", class_="zui-table")
+    if not table:
+        return docs
+    for tr in (table.find("tbody") or table).find_all("tr"):
+        tds = tr.find_all("td")
+        if len(tds) < 4:
+            continue
+        num = norm(tds[0].get_text(" ", strip=True))
+        m = re.match(r"(\d+)\s*/\s*(\d+)", num)
+        if not m:
+            continue
+        number = m.group(1).zfill(2); yy = m.group(2)
+        year = "20" + yy if len(yy) == 2 else yy
+        doc_id = f"DZ-SUP-{number}-{year}"
+        if doc_id in seen:
+            continue
+        seen.add(doc_id)
+        link = tds[1].find("a", href=True)
+        title = norm(link.get_text(" ", strip=True)) if link else norm(tds[1].get_text(" ", strip=True))
+        href = link["href"] if link else ""
+        full = href if href.startswith("http") else urljoin(ALGERIA_BASE, href)
+        sd = _dz_date(norm(tds[2].get_text(" ", strip=True)))
+        end_raw = norm(tds[3].get_text(" ", strip=True)).rstrip(".")
+        ed = None if end_raw.upper() == "UFN" else _dz_date(end_raw)
+        docs.append({"doc_id": doc_id, "title": f"{num} - {title}", "url": full,
+                     "valid_from": str(sd) if sd else "", "valid_to": str(ed) if ed else ""})
+    docs.sort(key=lambda d: (lambda m: (int(m.group(2)), int(m.group(1))) if m else (0, 0))(
+        re.search(r"DZ-SUP-(\d+)-(\d+)", d["doc_id"])), reverse=True)
+    return docs
+
+
+# ---------- SOUTH AFRICA (multi-country style: returns dict) ----------
+_ZA_MONTHS = {"JANUARY":1,"FEBRUARY":2,"MARCH":3,"APRIL":4,"MAY":5,"JUNE":6,"JULY":7,
+              "AUGUST":8,"SEPTEMBER":9,"OCTOBER":10,"NOVEMBER":11,"DECEMBER":12}
+
+def _za_date(token):
+    m = re.match(r"(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})", token.strip())
+    if not m:
+        return None
+    mon = _ZA_MONTHS.get(m.group(2).upper())
+    if not mon:
+        return None
+    try:
+        return date(int(m.group(3)), mon, int(m.group(1)))
+    except Exception:
+        return None
+
+def _za_has_col(td, name):
+    c = td.get("class") or []
+    toks = c if isinstance(c, list) else [c]
+    return f"column-{name}" in toks or f"column-{name}" in " ".join(toks)
+
+def _za_cell(row, name):
+    for td in row.find_all("td"):
+        if _za_has_col(td, name):
+            return norm(td.get_text(" ", strip=True))
+    return ""
+
+def parse_south_africa(html):
+    soup = BeautifulSoup(html, "html.parser")
+    docs, seen = [], set()
+    table = soup.find("table", id="table_1") or \
+            soup.find("table", class_=lambda c: c and "wpDataTable" in c)
+    if not table:
+        return docs
+    for tr in (table.find("tbody") or table).find_all("tr"):
+        if (tr.get("id", "") or "").startswith("group-id"):
+            continue
+        title = _za_cell(tr, "title")
+        if not title or not re.match(r"S\d+-\d+", title):
+            continue
+        desc = _za_cell(tr, "description")
+        period = _za_cell(tr, "validityperiod").rstrip("`")
+        href = ""
+        for td in tr.find_all("td"):
+            if _za_has_col(td, "download"):
+                a = td.find("a", href=True)
+                if a:
+                    href = a["href"]
+                break
+        doc_id = "ZA-" + title.upper().replace(" ", "-")
+        if doc_id in seen:
+            continue
+        seen.add(doc_id)
+        vf = vt = note = ""
+        pm = re.search(r"(\d{1,2}\s+[A-Za-z]+\s+\d{4})\s*-\s*(PERM|\d{1,2}\s+[A-Za-z]+\s+\d{4})",
+                       period, flags=re.IGNORECASE)
+        if pm:
+            d1 = _za_date(pm.group(1)); vf = str(d1) if d1 else ""
+            if pm.group(2).upper() != "PERM":
+                d2 = _za_date(pm.group(2)); vt = str(d2) if d2 else ""
+            else:
+                note = "PERM"
+        else:
+            note = period
+        docs.append({"doc_id": doc_id, "title": f"{title} - {desc}" if desc else title,
+                     "url": href, "valid_from": vf, "valid_to": vt, "note": note})
+    docs.sort(key=lambda d: (lambda m: (int(m.group(2)), int(m.group(1))) if m else (0, 0))(
+        re.search(r"ZA-S(\d+)-(\d+)", d["doc_id"])), reverse=True)
+    return docs
+
+def scrape_south_africa(src):
+    """Returns {country: {'region','docs'}}."""
+    if not playwright_available():
+        print("    WARNING: Playwright not available for South Africa")
+        return {}
+    from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+    url = src["url"]
+    html, expected = "", None
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
+        ctx = browser.new_context(user_agent=HEADERS["User-Agent"],
+                                  viewport={"width": 1920, "height": 1080})
+        page = ctx.new_page()
+        def _block(route):
+            if route.request.resource_type in ("image", "font", "media"):
+                return route.abort()
+            return route.continue_()
+        try:
+            page.route("**/*", _block)
+        except Exception:
+            pass
+        try:
+            loaded = False
+            for attempt in range(1, 4):
+                try:
+                    page.goto(url, timeout=90000, wait_until="commit")
+                    loaded = True
+                    break
+                except Exception as e:
+                    print(f"    South Africa: goto attempt {attempt}/3 failed ({e})")
+                    page.wait_for_timeout(2000)
+            if not loaded:
+                return {}
+            try:
+                page.wait_for_selector("#table_1 tbody tr", timeout=45000)
+            except PWTimeout:
+                page.wait_for_timeout(5000)
+            try:
+                page.select_option("select[name='table_1_length']", "-1")
+                page.wait_for_timeout(2500)
+                page.wait_for_selector("#table_1 tbody tr", timeout=15000)
+            except Exception as e:
+                print(f"    Could not set 'All' entries ({e})")
+            try:
+                info = page.locator("#table_1_info").first
+                if info.count() > 0:
+                    m = re.search(r"of\s+(\d+)\s+entries", info.inner_text(), flags=re.IGNORECASE)
+                    if m:
+                        expected = int(m.group(1))
+                        print(f"    South Africa: site reports {expected} entries")
+            except Exception:
+                pass
+            page.wait_for_timeout(800)
+            html = page.content()
+        finally:
+            browser.close()
+    docs = parse_south_africa(html)
+    if expected and len(docs) != expected:
+        print(f"    South Africa WARNING: parsed {len(docs)} but site reports {expected}")
+    print(f"    South Africa: {len(docs)} SUP documents")
+    return {"South Africa": {"region": "Africa", "code": "ZA", "docs": docs}}
+
+
+# ---------- NAVIAIR (multi-country: DK / VFG / FO / GL) ----------
+NAVIAIR_BASE = "https://aim.naviair.dk/en/"
+NAVIAIR_COUNTRIES = [
+    ("Danmark",                  ("Denmark",       "Europe",        "DK")),
+    ("Færøerne",                 ("Faroe Islands", "Europe",        "FO")),
+    ("Faroe",                    ("Faroe Islands", "Europe",        "FO")),
+    ("Grønland",                 ("Greenland",     "North America", "GL")),
+    ("Greenland",                ("Greenland",     "North America", "GL")),
+]
+
+def _naviair_country_for(folder_name):
+    up = norm(folder_name).upper()
+    # AIP countries only — exclude VFR Flight Guide and non-AIP folders (AIC/DQR)
+    if "AIP" not in up or "VFR" in up or "VFG" in up:
+        return None, None, None
+    for frag, (c, r, code) in NAVIAIR_COUNTRIES:
+        if frag.upper() in up:
+            return c, r, code
+    return None, None, None
+
+def _naviair_is_sup_section(name):
+    up = norm(name).upper()
+    return up == "AIP SUP" or re.search(r"\bSUP\b", up) is not None
+
+def _naviair_row_level(tr):
+    m = re.search(r"level-(\d+)", " ".join(tr.get("class") or []))
+    return int(m.group(1)) if m else None
+
+def _naviair_pdf_anchor(tr):
+    tds = tr.find_all("td")
+    if not tds:
+        return None
+    for a in tds[0].find_all("a"):
+        href = a.get("href") or a.get("ng-href") or ""
+        if href.lower().endswith(".pdf") or "/media/files/" in href.lower():
+            return a
+    return None
+
+def _naviair_folder_name(tr):
+    tds = tr.find_all("td")
+    if not tds:
+        return ""
+    sp = tds[0].find("span")
+    if sp:
+        t = norm(sp.get_text(" ", strip=True))
+        if t:
+            return t
+    return norm(tds[0].get_text(" ", strip=True))
+
+def parse_naviair_tree(html):
+    soup = BeautifulSoup(html, "html.parser")
+    table = soup.find("table", class_=lambda c: c and "tree-grid" in c)
+    if not table:
+        return {}
+    results, per_seen = {}, {}
+    cc = cr = code = None
+    insup = False
+    for tr in table.find_all("tr", class_=lambda c: c and "tree-grid-row" in c):
+        lvl = _naviair_row_level(tr)
+        if lvl is None:
+            continue
+        pdf = _naviair_pdf_anchor(tr)
+        leaf = pdf is not None
+        if lvl == 1 and not leaf:
+            cc, cr, code = _naviair_country_for(_naviair_folder_name(tr))
+            insup = False
+            continue
+        if lvl == 2 and not leaf:
+            insup = _naviair_is_sup_section(_naviair_folder_name(tr))
+            continue
+        if leaf and cc and insup:
+            href = pdf.get("href") or pdf.get("ng-href") or ""
+            full = href if href.startswith("http") else urljoin(NAVIAIR_BASE, href)
+            title = norm(pdf.get_text(" ", strip=True))
+            tds = tr.find_all("td")
+            fn = ""
+            if len(tds) >= 2:
+                fa = tds[1].find("a")
+                fn = norm(fa.get_text(" ", strip=True)) if fa else ""
+            if not fn:
+                fn = href.rsplit("/", 1)[-1]
+            if "checklist" in title.lower() or "_check" in fn.lower():
+                continue
+            ct = re.sub(r"^\s*\d+\.\s*", "", title)
+            m = re.search(r"_SUP(_A)?_(\d{4})_(\d+)", fn, flags=re.IGNORECASE)
+            if m:
+                series = "SUPA" if m.group(1) else "SUP"
+                did = f"{code}-{series}-{m.group(3).zfill(2)}-{m.group(2)}"
+            else:
+                did = f"{code}-" + re.sub(r"[^A-Za-z0-9]+", "-", fn).strip("-")
+            s = per_seen.setdefault(cc, set())
+            if did in s:
+                continue
+            s.add(did)
+            results.setdefault(cc, {"region": cr, "code": code, "docs": []})
+            results[cc]["docs"].append({"doc_id": did, "title": ct, "url": full,
+                                        "valid_from": "", "valid_to": ""})
+    def sk(d):
+        m = re.search(r"(\d+)-(\d{4})$", d["doc_id"])
+        return (int(m.group(2)), int(m.group(1))) if m else (0, 0)
+    for c in results:
+        results[c]["docs"].sort(key=sk, reverse=True)
+    return results
+
+_NAV_SCAN_JS = """
+() => {
+  const rows = document.querySelectorAll('table.tree-grid tbody tr.tree-grid-row');
+  return Array.from(rows).map(r => {
+    const td = r.querySelector('td');
+    const i  = td ? td.querySelector('i') : null;
+    return { text: td ? (td.innerText||'').trim() : '', icon: i ? (i.className||'') : '' };
+  });
+}
+"""
+
+def _naviair_scan(page):
+    try:
+        return page.evaluate(_NAV_SCAN_JS)
+    except Exception:
+        return []
+
+def _naviair_expand(page, want_text, label, max_rounds=80):
+    expanded = 0
+    for _ in range(max_rounds):
+        rows = _naviair_scan(page)
+        target = None
+        for idx, row in enumerate(rows):
+            if "folder-add" in row.get("icon", "") and want_text(row.get("text", "")):
+                target = idx
+                break
+        if target is None:
+            break
+        try:
+            cell = page.locator("table.tree-grid tbody tr.tree-grid-row").nth(target).locator("td").first
+            cell.scroll_into_view_if_needed(timeout=3000)
+            cell.click(timeout=5000)
+            expanded += 1
+            page.wait_for_timeout(650)
+        except Exception:
+            try:
+                page.locator("table.tree-grid tbody tr.tree-grid-row").nth(target)\
+                    .locator("td a").first.click(timeout=5000)
+                expanded += 1
+                page.wait_for_timeout(650)
+            except Exception:
+                break
+    print(f"    Expanded {expanded} '{label}' folder(s)")
+    return expanded
+
+def scrape_naviair(src):
+    """Returns {country: {'region','code','docs'}}."""
+    if not playwright_available():
+        print("    WARNING: Playwright not available for Naviair")
+        return {}
+    from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+    url = src["url"]
+    def is_country(t): return _naviair_country_for(t)[0] is not None
+    def is_sup(t): return _naviair_is_sup_section(t)
+    html = ""
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
+        ctx = browser.new_context(user_agent=HEADERS["User-Agent"])
+        page = ctx.new_page()
+        try:
+            page.goto(url, timeout=60000, wait_until="domcontentloaded")
+            try:
+                page.wait_for_selector("table.tree-grid tbody tr.tree-grid-row", timeout=25000)
+            except PWTimeout:
+                page.wait_for_timeout(4000)
+            page.wait_for_timeout(1500)
+            _naviair_expand(page, is_country, "country")
+            _naviair_expand(page, is_sup, "SUP")
+            page.wait_for_timeout(1200)
+            html = page.content()
+        finally:
+            browser.close()
+    parsed = parse_naviair_tree(html)
+    for country, payload in parsed.items():
+        print(f"    {country}: {len(payload['docs'])} SUP documents")
+    return parsed
+
+
+# ---------- multi-country dispatcher (used by run()) ----------
+def scrape_multi(src):
+    sid = src.get("id")
+    if not playwright_available():
+        print(f"    WARNING: Playwright not available for {sid}")
+        return {}
+    try:
+        if sid == "naviair":
+            return scrape_naviair(src)
+        if sid == "south_africa_sacaa":
+            return scrape_south_africa(src)
+        if sid == "paraguay_dinac":
+            return scrape_paraguay(src)
+        if sid == "germany_dfs":
+            return scrape_germany(src)
+        if sid == "thailand_caat":
+            return scrape_thailand(src)
+    except Exception as e:
+        print(f"    Playwright error: {e}")
+    return {}
+
+
+# =============================================================
+#  MONTHS (module-level) — needed by Thailand & Egypt
+# =============================================================
+MONTHS = {
+    "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6,
+    "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
+}
+
+# =============================================================
+#  PARAGUAY  (DINAC / Joomla-K2)  --  nested category crawl, multi
+# =============================================================
+PARAGUAY_BASE = "https://www.dinac.gov.py"
+_PY_MONTHS = {"ENERO":1,"FEBRERO":2,"MARZO":3,"ABRIL":4,"MAYO":5,"JUNIO":6,
+              "JULIO":7,"AGOSTO":8,"SEPTIEMBRE":9,"SETIEMBRE":9,"OCTUBRE":10,
+              "NOVIEMBRE":11,"DICIEMBRE":12}
+
+def _py_date(text):
+    m = re.search(r"([A-Za-zÁÉÍÓÚáéíóú]+)\s+(\d{1,2}),?\s+(\d{4})", norm(text))
+    if not m:
+        return None
+    mon = _PY_MONTHS.get(m.group(1).upper())
+    if not mon:
+        return None
+    try:
+        return date(int(m.group(3)), mon, int(m.group(2)))
+    except Exception:
+        return None
+
+def _py_subcategory_links(html):
+    soup = BeautifulSoup(html, "html.parser")
+    links = []
+    for a in soup.select("div.subCategory a[href*='itemlist/category'], "
+                          "div.subCategoryContainer a[href*='itemlist/category']"):
+        href = a.get("href", "")
+        if href and "itemlist/category" in href:
+            links.append(urljoin(PARAGUAY_BASE, href))
+    return list(dict.fromkeys(links))
+
+def _py_pdf_anchor(container):
+    if not container:
+        return None
+    for a in container.find_all("a", href=True):
+        href = a["href"]
+        label = (a.get("title") or "") + " " + a.get_text(" ", strip=True)
+        if "item/download/" in href or ".pdf" in href.lower() or ".pdf" in label.lower():
+            return a
+    return None
+
+def _py_pdf_name(a):
+    if not a:
+        return ""
+    t = (a.get("title") or "").strip()
+    if t.lower().endswith(".pdf"):
+        return t
+    m = re.search(r"([\w\-.]+\.pdf)", t + " " + a.get_text(" ", strip=True), flags=re.IGNORECASE)
+    return m.group(1) if m else ""
+
+def parse_paraguay_page(html, series_label=""):
+    soup = BeautifulSoup(html, "html.parser")
+    docs = []
+    for h3 in soup.select("h3.catItemTitle"):
+        a = h3.find("a")
+        title = norm(a.get_text(" ", strip=True)) if a else norm(h3.get_text(" ", strip=True))
+        if not title:
+            continue
+        container = h3.find_parent(class_=re.compile("catItem")) or h3.parent
+        pdf = _py_pdf_anchor(container)
+        item_href = a.get("href") if a else ""
+        item_url = urljoin(PARAGUAY_BASE, item_href) if item_href else ""
+        pdf_url = urljoin(PARAGUAY_BASE, pdf["href"]) if pdf else item_url
+        pdf_name = _py_pdf_name(pdf)
+        pub = None
+        if container:
+            dnode = container.find(class_=re.compile("catItemDateCreated"))
+            if dnode:
+                pub = _py_date(dnode.get_text(" ", strip=True))
+        m = re.search(r"SUP\s+([A-Za-z0-9\-]+)\s+(\d{4})", title, flags=re.IGNORECASE)
+        if m:
+            codes = m.group(1).upper().replace("/", "-")
+            doc_id = f"PY-SUP-{codes}-{m.group(2)}"
+        else:
+            base = pdf_name or title
+            doc_id = "PY-" + re.sub(r"[^A-Za-z0-9]+", "-", base).strip("-").upper()
+        docs.append({
+            "doc_id": doc_id, "title": title, "file": pdf_name,
+            "url": pdf_url, "item_url": item_url,
+            "published_date": str(pub) if pub else "", "effective_date": "",
+            "valid_from": str(pub) if pub else "", "valid_to": "",
+        })
+    return docs
+
+def scrape_paraguay(src):
+    url = src["url"]
+    def fetch(u):
+        try:
+            return _requests_get_with_retry(u, headers=HEADERS, timeout=30).text
+        except Exception as e:
+            if playwright_available():
+                return fetch_html_playwright(u, wait_selector="#k2Container, .itemListView", wait_seconds=2)
+            raise e
+    docs, seen = [], set()
+    try:
+        root_html = fetch(url)
+    except Exception as e:
+        print(f"    Paraguay: could not load root ({e})")
+        return {}
+    series_links = _py_subcategory_links(root_html)
+    print(f"    Paraguay: {len(series_links)} series folder(s)")
+    for s in series_links:
+        try:
+            s_html = fetch(s)
+        except Exception as e:
+            print(f"    Paraguay: series fetch failed {s} ({e})"); continue
+        label = s.rsplit("/", 1)[-1]
+        year_links = _py_subcategory_links(s_html)
+        pages = year_links if year_links else [s]
+        for y in pages:
+            try:
+                y_html = fetch(y) if y != s else s_html
+            except Exception:
+                continue
+            for d in parse_paraguay_page(y_html, label):
+                if d["doc_id"] in seen:
+                    continue
+                if ("item/download/" not in d["url"]) and d.get("item_url"):
+                    try:
+                        it_html = fetch(d["item_url"])
+                        isoup = BeautifulSoup(it_html, "html.parser")
+                        blk = isoup.find(class_=re.compile("itemAttachments"))
+                        ia = _py_pdf_anchor(blk) if blk else None
+                        if ia:
+                            d["url"] = urljoin(PARAGUAY_BASE, ia["href"])
+                            d["file"] = _py_pdf_name(ia) or d["file"]
+                    except Exception:
+                        pass
+                seen.add(d["doc_id"]); docs.append(d)
+    docs.sort(key=lambda d: (lambda m: int(m.group(1)) if m else 0)(re.search(r"(\d{4})$", d["doc_id"])), reverse=True)
+    print(f"    Paraguay: {len(docs)} SUP documents")
+    return {"Paraguay": {"region": "South America", "code": "PY", "docs": docs}}
+
+
+# =============================================================
+#  BELGIUM & LUXEMBOURG  (skeyes)  --  single, static
+# =============================================================
+BELGIUM_BASE = "https://ops.skeyes.be/html/belgocontrol_static/eaip/eAIP_Next/html/eSUP/"
+_BE_MONTHS = {"JAN":1,"FEB":2,"MAR":3,"APR":4,"MAY":5,"JUN":6,
+              "JUL":7,"AUG":8,"SEP":9,"OCT":10,"NOV":11,"DEC":12}
+
+def _be_date(token):
+    m = re.match(r"(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})", token.strip())
+    if not m:
+        return None
+    mon = _BE_MONTHS.get(m.group(2).upper())
+    if not mon:
+        return None
+    try:
+        return date(int(m.group(3)), mon, int(m.group(1)))
+    except Exception:
+        return None
+
+def parse_belgium(html):
+    soup = BeautifulSoup(html, "html.parser")
+    docs, seen = [], set()
+    for tr in soup.find_all("tr"):
+        nr_td = tr.find("td", class_=lambda c: c and "SupTable-NRYear-td" in c)
+        if not nr_td:
+            continue
+        a = nr_td.find("a", href=True)
+        label = norm(a.get_text(" ", strip=True) if a else nr_td.get_text(" ", strip=True))
+        m = re.match(r"(\d{2,3})/(\d{4})", label)
+        if not m:
+            continue
+        doc_id = f"BE-SUP-{m.group(1)}-{m.group(2)}"
+        if doc_id in seen:
+            continue
+        seen.add(doc_id)
+        href = a["href"] if a else ""
+        full = href if href.startswith("http") else urljoin(BELGIUM_BASE, href)
+        vf = vt = ""
+        per_td = tr.find("td", class_=lambda c: c and "SupTable-Period-td" in c)
+        if per_td:
+            toks = re.findall(r"\d{1,2}\s+[A-Za-z]{3}\s+\d{4}", norm(per_td.get_text(" ", strip=True)))
+            if len(toks) >= 1:
+                d1 = _be_date(toks[0]); vf = str(d1) if d1 else ""
+            if len(toks) >= 2:
+                d2 = _be_date(toks[1]); vt = str(d2) if d2 else ""
+        subject = ""
+        nxt = tr.find_next_sibling("tr")
+        if nxt:
+            subj_td = nxt.find("td", class_=lambda c: c and "SupTable-Subject-td" in c)
+            if subj_td:
+                subject = norm(subj_td.get_text(" ", strip=True))
+        docs.append({"doc_id": doc_id, "title": f"{label} - {subject}" if subject else label,
+                     "url": full, "valid_from": vf, "valid_to": vt})
+    docs.sort(key=lambda d: (lambda m: (int(m.group(2)), int(m.group(1))) if m else (0, 0))(
+        re.search(r"BE-SUP-(\d+)-(\d+)", d["doc_id"])), reverse=True)
+    return docs
+
+
+# =============================================================
+#  THAILAND  (CAAT)  --  T&C-gated, Series A + B, multi
+# =============================================================
+THAILAND_BASE = "https://ais.caat.or.th"
+
+def _thailand_pubdate(token):
+    m = re.match(r"(\d{1,2})-([A-Za-z]{3})-(\d{4})", token.strip())
+    if not m:
+        return None
+    mon = MONTHS.get(m.group(2).upper())
+    if not mon:
+        return None
+    try:
+        return date(int(m.group(3)), mon, int(m.group(1)))
+    except Exception:
+        return None
+
+def _parse_thailand_table(table):
+    docs = []
+    if not table:
+        return docs
+    body = table.find("tbody") or table
+    for tr in body.find_all("tr", class_="item"):
+        tds = tr.find_all("td")
+        if len(tds) < 5:
+            continue
+        link = tds[2].find("a", href=True)
+        if not link:
+            continue
+        label = norm(link.get_text(" ", strip=True))
+        m = re.match(r"([AB])(\d{1,3})/(\d{2,4})", label, flags=re.IGNORECASE)
+        if not m:
+            continue
+        ser = m.group(1).upper(); number = m.group(2).zfill(2)
+        yy = m.group(3); year = "20" + yy if len(yy) == 2 else yy
+        doc_id = f"TH-SUP-{ser}{number}-{year}"
+        href = link["href"]
+        full_url = href if href.startswith("http") else urljoin(THAILAND_BASE, href)
+        sup_type = norm(tds[1].get_text(" ", strip=True))
+        detail = norm(tds[3].get_text(" ", strip=True))
+        pub = _thailand_pubdate(norm(tds[4].get_text(" ", strip=True)))
+        docs.append({"doc_id": doc_id, "title": f"{label} - {detail}" if detail else label,
+                     "series": f"Series {ser}", "type": sup_type, "url": full_url,
+                     "published_date": str(pub) if pub else "", "effective_date": "",
+                     "valid_from": "", "valid_to": ""})
+    return docs
+
+def parse_thailand(html):
+    soup = BeautifulSoup(html, "html.parser")
+    docs = []
+    for tab_id in ("aip-supplement-series-a", "aip-supplement-series-b"):
+        div = soup.find("div", id=tab_id)
+        if div:
+            docs += _parse_thailand_table(div.find("table"))
+    docs = dedupe(docs)
+    docs.sort(key=lambda d: (lambda m: (int(m.group(3)), m.group(1), int(m.group(2))) if m else (0, "", 0))(
+        re.search(r"TH-SUP-([AB])(\d+)-(\d+)", d["doc_id"])), reverse=True)
+    return docs
+
+def scrape_thailand(src):
+    sup_url  = src.get("url", "https://ais.caat.or.th/content/aip-supplement")
+    tc_url   = src.get("tc_url", "https://ais.caat.or.th/term-condition")
+    home_url = "https://ais.caat.or.th/"
+    html = ""
+    if playwright_available():
+        from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+        print("    Thailand: accepting T&C via Playwright")
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
+            ctx = browser.new_context(user_agent=HEADERS["User-Agent"])
+            page = ctx.new_page()
+            try:
+                page.goto(tc_url, timeout=60000, wait_until="domcontentloaded")
+                page.wait_for_timeout(1200)
+                checked = False
+                try:
+                    lbl = page.locator("label[for='checkboxAgree']").first
+                    if lbl.count() > 0:
+                        lbl.click(timeout=4000); checked = True
+                except Exception:
+                    pass
+                if not checked:
+                    try:
+                        page.locator("#checkboxAgree").first.check(force=True, timeout=4000); checked = True
+                    except Exception:
+                        pass
+                clicked = False
+                try:
+                    btn = page.locator("#term-btn").first
+                    if btn.count() > 0:
+                        try:
+                            with page.expect_navigation(timeout=15000):
+                                btn.click(timeout=5000)
+                        except Exception:
+                            btn.click(timeout=5000)
+                        clicked = True
+                except Exception:
+                    pass
+                if not clicked:
+                    for sel in ("button:has-text('Submit')", "button[type=submit]", "input[type=submit]"):
+                        try:
+                            b = page.locator(sel).first
+                            if b.count() > 0:
+                                b.click(timeout=5000); clicked = True; break
+                        except Exception:
+                            continue
+                page.wait_for_timeout(1500)
+                if "aip-supplement-series" not in page.content():
+                    page.goto(home_url, timeout=60000, wait_until="domcontentloaded")
+                    page.wait_for_timeout(1000)
+                    page.goto(sup_url, timeout=60000, wait_until="domcontentloaded")
+                    try:
+                        page.wait_for_selector("#aip-supplement-series-b", timeout=15000)
+                    except PWTimeout:
+                        page.wait_for_timeout(3000)
+                html = page.content()
+            finally:
+                browser.close()
+    if not html or "aip-supplement-series" not in html:
+        try:
+            s = requests.Session(); s.headers.update(HEADERS)
+            s.get(tc_url, timeout=30, verify=not src.get("ignore_ssl", False))
+            for ck in ("accept_term", "term_accept", "accepted", "agree"):
+                s.cookies.set(ck, "1", domain="ais.caat.or.th")
+            r = s.get(sup_url, timeout=30, verify=not src.get("ignore_ssl", False))
+            if "aip-supplement-series" in r.text:
+                html = r.text; print("    Thailand: fetched via requests session (fallback)")
+        except Exception as e:
+            print(f"    Thailand: requests fallback failed ({e})")
+    if not html or "aip-supplement-series" not in html:
+        print("    Thailand: could not obtain SUP page HTML")
+        return {"Thailand": {"region": "Asia", "code": "TH", "docs": []}}
+    docs = parse_thailand(html)
+    print(f"    Thailand: {len(docs)} SUP documents")
+    return {"Thailand": {"region": "Asia", "code": "TH", "docs": docs}}
+
+
+# =============================================================
+#  EGYPT  (NANSC)  --  single static page, link-text based
+# =============================================================
+EGYPT_BASE = "http://www.nansceg.net/"
+
+def _egypt_effdate(token):
+    m = re.search(r"(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})", token)
+    if not m:
+        return None
+    mon = MONTHS.get(m.group(2).upper())
+    if not mon:
+        return None
+    try:
+        return date(int(m.group(3)), mon, int(m.group(1)))
+    except Exception:
+        return None
+
+def parse_egypt(html):
+    soup = BeautifulSoup(html, "html.parser")
+    docs, seen = [], set()
+    for a in soup.find_all("a", href=True):
+        container = a.find_parent(["p", "span", "td", "li", "div"]) or a
+        ctx = norm(container.get_text(" ", strip=True))
+        if not re.search(r"AIP\s+AIRAC\s+SUP", ctx, flags=re.IGNORECASE):
+            continue
+        m = re.search(r"SUP\s+NR\s+(\d{1,3})/(\d{2,4})", ctx, flags=re.IGNORECASE)
+        if not m:
+            continue
+        number = m.group(1).zfill(2); yy = m.group(2)
+        year = "20" + yy if len(yy) == 2 else yy
+        doc_id = f"EG-SUP-{number}-{year}"
+        if doc_id in seen:
+            continue
+        seen.add(doc_id)
+        href = a["href"].strip().replace(" ", "%20")
+        full_url = href if href.startswith("http") else urljoin(EGYPT_BASE, href)
+        eff = _egypt_effdate(ctx)
+        docs.append({"doc_id": doc_id, "title": f"AIRAC SUP {number}/{year}",
+                     "url": full_url, "published_date": "",
+                     "effective_date": str(eff) if eff else "",
+                     "valid_from": str(eff) if eff else "", "valid_to": ""})
+    docs.sort(key=lambda d: (lambda m: (int(m.group(2)), int(m.group(1))) if m else (0, 0))(
+        re.search(r"EG-SUP-(\d+)-(\d+)", d["doc_id"])), reverse=True)
+    return docs
+
+
+# =============================================================
+#  GERMANY  (DFS)  --  dynamic crawl, redirect-safe, multi
+# =============================================================
+GERMANY_ROOT = "https://aip.dfs.de/BasicIFR/"
+
+def _de_fetch(u):
+    try:
+        resp = _requests_get_with_retry(u, headers=HEADERS, timeout=30)
+        resp.raise_for_status()
+        return resp.text, resp.url
+    except Exception as e:
+        if playwright_available():
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as pw:
+                b = pw.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
+                pg = b.new_page()
+                try:
+                    pg.goto(u, timeout=45000, wait_until="domcontentloaded")
+                    pg.wait_for_timeout(1500)
+                    return pg.content(), pg.url
+                finally:
+                    b.close()
+        raise e
+
+def _de_name(anchor):
+    for lang in ("en", "de"):
+        sp = anchor.find("span", attrs={"lang": lang})
+        if sp:
+            t = norm(sp.get_text(" ", strip=True))
+            if t:
+                return t
+    return norm(anchor.get_text(" ", strip=True))
+
+def _de_links(html, base):
+    soup = BeautifulSoup(html, "html.parser")
+    out = []
+    for a in soup.find_all("a", href=True):
+        href = a["href"].strip()
+        if not href or href.startswith("javascript") or href.startswith("#"):
+            continue
+        out.append((_de_name(a), urljoin(base, href)))
+    return out
+
+def scrape_germany(src):
+    start = src.get("url", GERMANY_ROOT)
+    try:
+        html, final_url = _de_fetch(start)
+    except Exception as e:
+        print(f"    Germany: could not load start ({e})")
+        return {}
+    links = _de_links(html, final_url)
+    sup_url = next((u for n, u in links if n.strip().upper() == "SUP"), None)
+    if not sup_url:
+        print("    Germany: 'SUP' link not found on index")
+        return {}
+    print(f"    Germany: SUP -> {sup_url}")
+    sup_html, sup_final = _de_fetch(sup_url)
+    year_links = [(n, u) for n, u in _de_links(sup_html, sup_final) if re.fullmatch(r"\d{4}", n.strip())]
+    seen_u = set(); years = []
+    for n, u in year_links:
+        if u not in seen_u:
+            seen_u.add(u); years.append((n, u))
+    print(f"    Germany: {len(years)} year folder(s): {[n for n,_ in years]}")
+    docs, seen = [], set()
+    for yname, yurl in years:
+        try:
+            y_html, y_final = _de_fetch(yurl)
+        except Exception:
+            continue
+        items = [(n, u) for n, u in _de_links(y_html, y_final)
+                 if re.search(r"\bSUP\s+\d{1,3}/\d{2,4}", n, flags=re.IGNORECASE)]
+        for sname, surl in items:
+            m = re.search(r"SUP\s+(\d{1,3})/(\d{2,4})", sname, flags=re.IGNORECASE)
+            num = m.group(1).zfill(2); yy = m.group(2)
+            year = "20" + yy if len(yy) == 2 else yy
+            doc_id = f"DE-SUP-{num}-{year}"
+            if doc_id in seen:
+                continue
+            seen.add(doc_id)
+            page_urls = []
+            try:
+                s_html, s_final = _de_fetch(surl)
+                soup = BeautifulSoup(s_html, "html.parser")
+                for a in soup.find_all("a", class_="document-link", href=True):
+                    page_urls.append(urljoin(s_final, a["href"]))
+            except Exception:
+                pass
+            docs.append({"doc_id": doc_id, "title": sname, "url": surl,
+                         "pages": " | ".join(page_urls),
+                         "page_count": str(len(page_urls)) if page_urls else "",
+                         "published_date": "", "effective_date": "",
+                         "valid_from": "", "valid_to": ""})
+    docs.sort(key=lambda d: (lambda m: (int(m.group(2)), int(m.group(1))) if m else (0, 0))(
+        re.search(r"DE-SUP-(\d+)-(\d+)", d["doc_id"])), reverse=True)
+    print(f"    Germany: {len(docs)} SUP documents")
+    return {"Germany": {"region": "Europe", "code": "DE", "docs": docs}}
 
 
 def scrape(src):
@@ -840,6 +2455,26 @@ def scrape(src):
             except Exception as e:
                 print(f"    Playwright error: {e}")
         print("    WARNING: Playwright not available for Australia — cannot bypass disclaimer")
+        return []
+
+    # Canada uses pagination and a Next button that reloads the same page.
+    if "navcanada.ca" in url:
+        if playwright_available():
+            try:
+                return scrape_canada(url, language)
+            except Exception as e:
+                print(f"    Playwright error: {e}")
+        print("    WARNING: Playwright not available for Canada")
+        return []
+
+    # Argentina needs the AJAX-loaded Serie A table.
+    if src.get("id") == "argentina_anac":
+        if playwright_available():
+            try:
+                return scrape_argentina(src, language)
+            except Exception as e:
+                print(f"    Playwright error: {e}")
+        print("    WARNING: Playwright not available for Argentina")
         return []
 
     # Hong Kong needs UI interaction before SUP links are visible.
@@ -861,12 +2496,32 @@ def scrape(src):
                 print(f"    Playwright error: {e}")
         print("    WARNING: Playwright not available for Indonesia")
         return []
+    
+    # Argentina needs Serie A + solo vigentes + DataTables pagination.
+    if src.get("id") == "argentina_anac":
+        if playwright_available():
+            try:
+                return scrape_argentina(src, language)
+            except Exception as e:
+                print(f"    Playwright error: {e}")
+        print("    WARNING: Playwright not available for Argentina")
+        return []
 
     # Pick the right parser for other sites
     if "aim-india" in url:
         parser = parse_india
     elif "sia.aviation-civile" in url:
         parser = parse_france
+    elif "ais.lgs.lv" in url:
+        parser = parse_latvia
+    elif "austrocontrol.at" in url:
+        parser = parse_austria
+    elif "sia-enna.dz" in url:
+        parser = parse_algeria
+    elif "skeyes.be" in url:
+        parser = parse_belgium
+    elif "nansceg.net" in url:
+        parser = parse_egypt
     else:
         parser = parse_india  # generic fallback
 
@@ -914,7 +2569,7 @@ def dedupe(docs):
 # =============================================================
 
 def load_snapshot(source_id):
-    path = Path(CFG.SNAPSHOT_DIR) / f"{source_id}.json"
+    path = resolve_storage_dir(CFG.SNAPSHOT_DIR) / f"{source_id}.json"
     if path.exists():
         try:
             with open(path, encoding="utf-8") as f:
@@ -926,8 +2581,9 @@ def load_snapshot(source_id):
 
 
 def save_snapshot(source_id, docs):
-    Path(CFG.SNAPSHOT_DIR).mkdir(exist_ok=True)
-    path = Path(CFG.SNAPSHOT_DIR) / f"{source_id}.json"
+    snapshot_dir = resolve_storage_dir(CFG.SNAPSHOT_DIR)
+    snapshot_dir.mkdir(parents=True, exist_ok=True)
+    path = snapshot_dir / f"{source_id}.json"
     with open(path, "w", encoding="utf-8") as f:
         json.dump({d["doc_id"]: d for d in docs}, f, indent=2, ensure_ascii=False)
 
@@ -957,20 +2613,49 @@ def normalize_compare_text(text):
     return s
 
 
+def canada_compare_key(doc_id, doc):
+    # Stable key for NAV CANADA supplements across pagination/order changes.
+    text = f"{doc_id} {doc.get('title', '')}"
+    m = re.search(r"\b(\d{2,3}/\d{4})\b", text)
+    if m:
+        return f"SUP {m.group(1)}"
+
+    url = (doc.get("url") or "").strip().lower()
+    if url:
+        return url
+
+    return normalize_compare_text(doc.get("title", "")).lower()
+
+
 def diff(old, new_docs, source_id=""):
-    new_map = {d["doc_id"]: d for d in new_docs}
-    old_ids = set(old.keys())
+    if source_id == "canada_navcanada":
+        old_map = {canada_compare_key(doc_id, doc): doc for doc_id, doc in old.items()}
+        new_map = {canada_compare_key(d["doc_id"], d): d for d in new_docs}
+    else:
+        old_map = dict(old)
+        new_map = {d["doc_id"]: d for d in new_docs}
+
+    old_ids = set(old_map.keys())
     new_ids = set(new_map.keys())
 
     added   = [new_map[i] for i in sorted(new_ids - old_ids)]
-    deleted = [old[i]     for i in sorted(old_ids - new_ids)]
+    deleted = [old_map[i] for i in sorted(old_ids - new_ids)]
 
     updated = []
     for i in sorted(old_ids & new_ids):
-        o, n = old[i], new_map[i]
-        # For India: detect title changes. For France: also detect expiry changes.
+        o, n = old_map[i], new_map[i]
+        # Source-specific comparison rules.
         title_changed  = normalize_compare_text(o.get("title", "")) != normalize_compare_text(n.get("title", ""))
-        expiry_changed = o["valid_to"] != n["valid_to"]
+        expiry_changed = o.get("valid_to", "") != n.get("valid_to", "")
+        old_effective = o.get("effective_date", "")
+        new_effective = n.get("effective_date", "")
+        effective_changed = bool(old_effective and new_effective and old_effective != new_effective)
+
+        if source_id == "canada_navcanada":
+            if title_changed or effective_changed:
+                updated.append({"old": o, "new": n})
+            continue
+
         if title_changed or expiry_changed:
             updated.append({"old": o, "new": n})
 
@@ -978,7 +2663,7 @@ def diff(old, new_docs, source_id=""):
     # This avoids repeating the same historical expired set on every run.
     expired = []
     for i in sorted(old_ids & new_ids):
-        old_doc = old[i]
+        old_doc = old_map[i]
         new_doc = new_map[i]
         if (not is_expired(old_doc)) and is_expired(new_doc):
             expired.append(new_doc)
@@ -987,7 +2672,7 @@ def diff(old, new_docs, source_id=""):
     # Only calculate expired AFTER first run
     if old_ids:   # <-- this means NOT first run
         for i in sorted(old_ids & new_ids):
-            old_doc = old[i]
+            old_doc = old_map[i]
             new_doc = new_map[i]
             if (not is_expired(old_doc)) and is_expired(new_doc):
                 expired.append(new_doc)
@@ -1085,10 +2770,11 @@ def write_section(ws, row, title, rows, headers, color):
 
 
 def generate_excel(all_results, run_time):
-    Path(CFG.OUTPUT_DIR).mkdir(exist_ok=True)
+    output_dir = resolve_storage_dir(CFG.OUTPUT_DIR)
+    output_dir.mkdir(parents=True, exist_ok=True)
     # Always overwrite the same "Latest" file so you don't get a new file every run.
     # A dated copy is also saved only when there are actual changes.
-    filepath = Path(CFG.OUTPUT_DIR) / "AIP_Monitor_Latest.xlsx"
+    filepath = output_dir / "AIP_Monitor_Latest.xlsx"
     wb = Workbook()
 
     # ----------------------------------------------------------
@@ -1146,7 +2832,10 @@ def generate_excel(all_results, run_time):
 
         is_india     = "aim-india"            in res["source_url"]
         is_australia = "airservicesaustralia" in res["source_url"]
+        is_canada    = "navcanada.ca"         in res["source_url"]
         is_indonesia = "iwish.kemenhub.go.id" in res["source_url"]
+        is_argentina = "ais.anac.gob.ar"      in res["source_url"]
+        is_south_africa = "caa.co.za"         in res["source_url"]
 
         ws2.merge_cells("A1:F1")
         ws2["A1"].value     = sanitize(f"{res['source_name']}  -  {TODAY}")
@@ -1176,6 +2865,11 @@ def generate_excel(all_results, run_time):
             row = write_section(ws2, row,
                 f"NEWLY ADDED  ({len(d['added'])})", added_rows,
                 ["Doc ID", "Document Title", "Effective Date", "URL"], COLORS["added"])
+        elif is_canada:
+            added_rows = [[x["doc_id"], x["title"], x["effective_date"], x["url"]] for x in d["added"]]
+            row = write_section(ws2, row,
+                f"NEWLY ADDED  ({len(d['added'])})", added_rows,
+                ["Doc ID", "Document Title", "Effective Date", "URL"], COLORS["added"])
         elif is_australia:
             added_rows = [[x["doc_id"], x["title"], x["published_date"], x["effective_date"], x["url"]] for x in d["added"]]
             row = write_section(ws2, row,
@@ -1186,6 +2880,16 @@ def generate_excel(all_results, run_time):
             row = write_section(ws2, row,
                 f"NEWLY ADDED  ({len(d['added'])})", added_rows,
                 ["Doc ID", "Document Title", "Published Date", "Effective Date", "Expires On", "URL"], COLORS["added"])
+        elif is_argentina:
+            added_rows = [[x["doc_id"], x["title"], x["published_date"], x["url"]] for x in d["added"]]
+            row = write_section(ws2, row,
+                f"NEWLY ADDED  ({len(d['added'])})", added_rows,
+                ["Doc ID", "Document Title", "Publication Date", "URL"], COLORS["added"])
+        elif is_south_africa:
+            added_rows = [[x["doc_id"], x["title"], x["valid_from"], x["valid_to"], x.get("note", ""), x["url"]] for x in d["added"]]
+            row = write_section(ws2, row,
+                                f"NEWLY ADDED ({len(d['added'])})", added_rows,
+                                ["Doc ID", "Document Title", "Valid From", "Valid To", "Note", "URL"], COLORS["added"])
 
         else:
             row = write_section(ws2, row,
@@ -1194,6 +2898,11 @@ def generate_excel(all_results, run_time):
 
         # DELETED
         if is_india:
+            deleted_rows = [[x["doc_id"], x["title"], x["effective_date"], x["url"]] for x in d["deleted"]]
+            row = write_section(ws2, row,
+                f"DELETED / REMOVED  ({len(d['deleted'])})", deleted_rows,
+                ["Doc ID", "Document Title", "Effective Date", "Last Known URL"], COLORS["deleted"])
+        elif is_canada:
             deleted_rows = [[x["doc_id"], x["title"], x["effective_date"], x["url"]] for x in d["deleted"]]
             row = write_section(ws2, row,
                 f"DELETED / REMOVED  ({len(d['deleted'])})", deleted_rows,
@@ -1208,6 +2917,16 @@ def generate_excel(all_results, run_time):
             row = write_section(ws2, row,
                 f"DELETED / REMOVED  ({len(d['deleted'])})", deleted_rows,
                 ["Doc ID", "Document Title", "Published Date", "Effective Date", "Expires On", "Last Known URL"], COLORS["deleted"])
+        elif is_argentina:
+            deleted_rows = [[x["doc_id"], x["title"], x["published_date"], x["url"]] for x in d["deleted"]]
+            row = write_section(ws2, row,
+                f"DELETED / REMOVED  ({len(d['deleted'])})", deleted_rows,
+                ["Doc ID", "Document Title", "Publication Date", "Last Known URL"], COLORS["deleted"])
+        elif is_south_africa:
+            deleted_rows = [[x["doc_id"], x["title"], x["valid_from"], x["valid_to"], x.get("note", ""), x["url"]] for x in d["deleted"]]
+            row = write_section(ws2, row,
+                    f"DELETED / REMOVED ({len(d['deleted'])})", deleted_rows,
+                    ["Doc ID", "Document Title", "Valid From", "Valid To", "Note", "Last Known URL"], COLORS["deleted"])
         else:
             row = write_section(ws2, row,
                 f"DELETED / REMOVED  ({len(d['deleted'])})",
@@ -1225,6 +2944,30 @@ def generate_excel(all_results, run_time):
                     "YES" if o["title"] != n["title"] else "-",
                     n["url"]
                 ])
+            elif is_canada:
+                updated_rows.append([
+                    n["doc_id"], o["title"], n["title"],
+                    o.get("effective_date", ""), n.get("effective_date", ""),
+                    "YES" if o.get("effective_date", "") != n.get("effective_date", "") else "-",
+                    n["url"]
+                ])
+            elif is_argentina:
+                updated_rows.append([
+                    n["doc_id"], o["title"], n["title"],
+                    o.get("published_date", ""), n.get("published_date", ""),
+                    "YES" if o.get("published_date", "") != n.get("published_date", "") else "-",
+                    n["url"]
+                ])
+            elif is_south_africa:
+                updated_rows.append([
+                    n["doc_id"], o["title"], n["title"],
+                    "YES" if o["title"] != n["title"] else "-",
+                    o.get("valid_to", ""), n.get("valid_to", ""),
+                    "YES" if o.get("valid_to", "") != n.get("valid_to", "") else "-",
+                    o.get("note", ""), n.get("note", ""),
+                    "YES" if o.get("note", "") != n.get("note", "") else "-",
+                    n["url"]
+                ])
             else:
                 updated_rows.append([
                     n["doc_id"], o["title"], n["title"],
@@ -1240,6 +2983,26 @@ def generate_excel(all_results, run_time):
                 updated_rows,
                 ["Doc ID", "Old Title", "New Title", "Title Changed?", "URL"],
                 COLORS["updated"])
+        elif is_canada:
+            row = write_section(ws2, row,
+                f"UPDATED  ({len(d['updated'])})",
+                updated_rows,
+                ["Doc ID", "Old Title", "New Title", "Old Effective Date", "New Effective Date", "Effective Changed?", "URL"],
+                COLORS["updated"])
+        elif is_argentina:
+            row = write_section(ws2, row,
+                f"UPDATED  ({len(d['updated'])})",
+                updated_rows,
+                ["Doc ID", "Old Title", "New Title", "Old Publication Date", "New Publication Date", "Publication Changed?", "URL"],
+                COLORS["updated"])
+        elif is_south_africa:
+            row = write_section(ws2, row,
+                f"UPDATED  ({len(d['updated'])})",
+                updated_rows,
+                ["Doc ID", "Old Title", "New Title", "Title Changed?",
+                 "Old Expiry", "New Expiry", "Expiry Changed?",
+                 "Old Note", "New Note", "Note Changed?", "URL"],
+                COLORS["updated"])
         else:
             row = write_section(ws2, row,
                 f"UPDATED  ({len(d['updated'])})",
@@ -1249,19 +3012,31 @@ def generate_excel(all_results, run_time):
                 COLORS["updated"])
 
         # EXPIRED — only for France and Australia (India has no expiry dates)
-        if not is_india:
+        if not (is_india or is_argentina):
             row = write_section(ws2, row,
                 f"EXPIRED  ({len(d['expired'])})",
                 [[x["doc_id"], x["title"], x["valid_from"], x["valid_to"], x["url"]] for x in d["expired"]],
                 ["Doc ID", "Document Title", "Valid From", "Expired On", "URL"],
                 COLORS["expired"])
-
+                # EXPIRED — not for India / Argentina (no expiry dates there)
+        if is_south_africa:
+            row = write_section(ws2, row,
+                f"EXPIRED  ({len(d['expired'])})",
+                [[x["doc_id"], x["title"], x["valid_from"], x["valid_to"], x.get("note", ""), x["url"]] for x in d["expired"]],
+                ["Doc ID", "Document Title", "Valid From", "Expired On", "Note", "URL"],
+                COLORS["expired"])
+        elif not (is_india or is_argentina):
+            row = write_section(ws2, row,
+                f"EXPIRED  ({len(d['expired'])})",
+                [[x["doc_id"], x["title"], x["valid_from"], x["valid_to"], x["url"]] for x in d["expired"]],
+                ["Doc ID", "Document Title", "Valid From", "Expired On", "URL"],
+                COLORS["expired"])
     # Save the "Latest" file — always overwritten
     try:
         wb.save(filepath)
     except PermissionError:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filepath = Path(CFG.OUTPUT_DIR) / f"AIP_Monitor_{timestamp}.xlsx"
+        filepath = output_dir / f"AIP_Monitor_{timestamp}.xlsx"
         wb.save(filepath)
         print(f"\n  NOTE: AIP_Monitor_Latest.xlsx was open in Excel, saved as {filepath.name} instead.")
 
@@ -1272,7 +3047,7 @@ def generate_excel(all_results, run_time):
         for r in all_results
     )
     if real_changes:
-        dated_path = Path(CFG.OUTPUT_DIR) / f"AIP_Monitor_{TODAY.strftime('%Y%m%d')}.xlsx"
+        dated_path = output_dir / f"AIP_Monitor_{TODAY.strftime('%Y%m%d')}.xlsx"
         try:
             wb.save(dated_path)
             print(f"  Real changes detected — saved dated copy: {dated_path.name}")
@@ -1430,6 +3205,43 @@ def run():
         print(f"\n[{src['region']}] {src['country']}  --  {src['name']}")
         print(f"  URL: {src['url']}")
 
+        # ---- MULTI-COUNTRY sources (one scrape -> several countries) ----
+        if src.get("multi_country"):
+            try:
+                parsed = scrape_multi(src)      # {country: {"region","code","docs"}}
+            except Exception as e:
+                print(f"  ERROR: {e}")
+                parsed = {}
+
+            for country in sorted(parsed.keys()):
+                payload = parsed[country]
+                docs = payload.get("docs", [])
+                code = payload.get("code") or re.sub(r"[^A-Za-z0-9]+", "", country)
+                sub_id = f"{src['id']}_{code}"
+
+                old = load_snapshot(sub_id)
+                changes = diff(old, docs, sub_id)
+                print(f"  [{country}] +{len(changes['added'])} added  "
+                      f"-{len(changes['deleted'])} deleted  "
+                      f"~{len(changes['updated'])} updated  "
+                      f"!{len(changes['expired'])} expired")
+
+                if docs:
+                    save_snapshot(sub_id, docs)
+                else:
+                    print(f"  WARNING: [{country}] 0 docs -- snapshot not updated")
+
+                all_results.append({
+                    "source_id":   sub_id,
+                    "source_name": f"{src['name'].split(' - ')[0]} - {country}",
+                    "source_url":  src["url"],
+                    "country":     country,
+                    "region":      payload.get("region", src.get("region", "")),
+                    "diff":        changes,
+                })
+            continue
+
+        # ---- normal SINGLE-country sources ----
         try:
             docs = scrape(src)
         except Exception as e:
