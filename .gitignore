@@ -1,4 +1,5 @@
 config.py
+config_new.py
 *.pyc
 __pycache__/
 .venv/
@@ -6,4 +7,5 @@ __pycache__/
 reports/
 snapshots/
 *.xlsx
+failed_*.json
 .DS_Store

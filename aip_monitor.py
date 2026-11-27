@@ -12,6 +12,7 @@
 
 import json
 import os
+import sys   # lets us read the --retry-failed option from the command line
 import re
 import hashlib
 import time
@@ -1628,10 +1629,12 @@ _ZA_MONTHS = {"JANUARY":1,"FEBRUARY":2,"MARCH":3,"APRIL":4,"MAY":5,"JUNE":6,"JUL
               "AUGUST":8,"SEPTEMBER":9,"OCTOBER":10,"NOVEMBER":11,"DECEMBER":12}
 
 def _za_date(token):
+    # Reads "11 August 2022" AND "01 OCT 2026" (full or 3-letter month)
     m = re.match(r"(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})", token.strip())
     if not m:
         return None
-    mon = _ZA_MONTHS.get(m.group(2).upper())
+    name = m.group(2).upper()
+    mon = _ZA_MONTHS.get(name) or {k[:3]: v for k, v in _ZA_MONTHS.items()}.get(name[:3])
     if not mon:
         return None
     try:
@@ -1639,43 +1642,33 @@ def _za_date(token):
     except Exception:
         return None
 
-def _za_has_col(td, name):
-    c = td.get("class") or []
-    toks = c if isinstance(c, list) else [c]
-    return f"column-{name}" in toks or f"column-{name}" in " ".join(toks)
 
-def _za_cell(row, name):
-    for td in row.find_all("td"):
-        if _za_has_col(td, name):
-            return norm(td.get_text(" ", strip=True))
-    return ""
+def _za_cell(row, label):
+    # New table: each cell has data-label="Title" / "Description" / "Validity Period" / "Note"
+    td = row.find("td", attrs={"data-label": label})
+    return norm(td.get_text(" ", strip=True)) if td else ""
+
 
 def parse_south_africa(html):
+    # New SACAA table (DataForge plugin, Nov 2026)
     soup = BeautifulSoup(html, "html.parser")
     docs, seen = [], set()
-    table = soup.find("table", id="table_1") or \
-            soup.find("table", class_=lambda c: c and "wpDataTable" in c)
-    if not table:
-        return docs
-    for tr in (table.find("tbody") or table).find_all("tr"):
-        if (tr.get("id", "") or "").startswith("group-id"):
-            continue
-        title = _za_cell(tr, "title")
+    for tr in soup.select("table.df-table tbody tr"):
+        title = _za_cell(tr, "Title")
+        # Skips the year group rows (2021, 2022...) -- they have no "S041-21" style title
         if not title or not re.match(r"S\d+-\d+", title):
             continue
-        desc = _za_cell(tr, "description")
-        period = _za_cell(tr, "validityperiod").rstrip("`")
-        href = ""
-        for td in tr.find_all("td"):
-            if _za_has_col(td, "download"):
-                a = td.find("a", href=True)
-                if a:
-                    href = a["href"]
-                break
-        doc_id = "ZA-" + title.upper().replace(" ", "-")
+        desc   = _za_cell(tr, "Description")
+        period = _za_cell(tr, "Validity Period").rstrip("`")
+        a = tr.select_one("td[data-label='Download'] a[href]")
+        href = a["href"] if a else ""
+
+        doc_id = "ZA-" + title.upper().replace(" ", "-")   # same ID format as before
         if doc_id in seen:
             continue
         seen.add(doc_id)
+
+        # Validity like "11 August 2022 - PERM" or "01 OCT 2026 - 14 APR 2027"
         vf = vt = note = ""
         pm = re.search(r"(\d{1,2}\s+[A-Za-z]+\s+\d{4})\s*-\s*(PERM|\d{1,2}\s+[A-Za-z]+\s+\d{4})",
                        period, flags=re.IGNORECASE)
@@ -1686,26 +1679,31 @@ def parse_south_africa(html):
             else:
                 note = "PERM"
         else:
-            note = period
+            note = period   # e.g. "WITHDRAWN"
+
         docs.append({"doc_id": doc_id, "title": f"{title} - {desc}" if desc else title,
                      "url": href, "valid_from": vf, "valid_to": vt, "note": note})
     docs.sort(key=lambda d: (lambda m: (int(m.group(2)), int(m.group(1))) if m else (0, 0))(
         re.search(r"ZA-S(\d+)-(\d+)", d["doc_id"])), reverse=True)
     return docs
 
+
 def scrape_south_africa(src):
-    """Returns {country: {'region','docs'}}."""
+    """Returns {country: {'region','code','docs'}}."""
     if not playwright_available():
         print("    WARNING: Playwright not available for South Africa")
         return {}
     from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
     url = src["url"]
-    html, expected = "", None
+    all_docs, seen_pages, expected = [], set(), None
+
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
         ctx = browser.new_context(user_agent=HEADERS["User-Agent"],
                                   viewport={"width": 1920, "height": 1080})
         page = ctx.new_page()
+
+        # Don't download images/fonts -- makes the slow site load faster
         def _block(route):
             if route.request.resource_type in ("image", "font", "media"):
                 return route.abort()
@@ -1714,44 +1712,59 @@ def scrape_south_africa(src):
             page.route("**/*", _block)
         except Exception:
             pass
+
         try:
-            loaded = False
-            for attempt in range(1, 4):
-                try:
-                    page.goto(url, timeout=90000, wait_until="commit")
-                    loaded = True
-                    break
-                except Exception as e:
-                    print(f"    South Africa: goto attempt {attempt}/3 failed ({e})")
-                    page.wait_for_timeout(2000)
-            if not loaded:
-                return {}
+            _goto_with_retry(page, url, timeout=90000, wait_until="domcontentloaded")
             try:
-                page.wait_for_selector("#table_1 tbody tr", timeout=45000)
+                page.wait_for_selector("table.df-table tbody tr[data-id]", timeout=45000)
             except PWTimeout:
-                page.wait_for_timeout(5000)
+                print("    South Africa: table did not load")
+                return {}
+
+            # Show 100 per page so all SUPs fit on one page
             try:
-                page.select_option("select[name='table_1_length']", "-1")
-                page.wait_for_timeout(2500)
-                page.wait_for_selector("#table_1 tbody tr", timeout=15000)
+                page.select_option("select.df-size", "100")
+                page.wait_for_timeout(3000)
+                page.wait_for_selector("table.df-table tbody tr[data-id]", timeout=15000)
             except Exception as e:
-                print(f"    Could not set 'All' entries ({e})")
-            try:
-                info = page.locator("#table_1_info").first
-                if info.count() > 0:
-                    m = re.search(r"of\s+(\d+)\s+entries", info.inner_text(), flags=re.IGNORECASE)
+                print(f"    South Africa: could not set 100 per page ({e}) -- will click through pages")
+
+            # Read every page (normally just 1); stop if a page repeats
+            for page_num in range(1, 21):
+                page_docs = parse_south_africa(page.content())
+                sig = tuple(d["doc_id"] for d in page_docs)
+                if not page_docs or sig in seen_pages:
+                    break
+                seen_pages.add(sig)
+                all_docs.extend(page_docs)
+                print(f"    South Africa page {page_num}: {len(page_docs)} docs (running total: {len(all_docs)})")
+
+                # "Showing 1 to 52 of 52 entries" -> total count
+                try:
+                    m = re.search(r"of\s+(\d+)\s+entries",
+                                  page.locator("div.df-info").first.inner_text(), flags=re.IGNORECASE)
                     if m:
                         expected = int(m.group(1))
-                        print(f"    South Africa: site reports {expected} entries")
-            except Exception:
-                pass
-            page.wait_for_timeout(800)
-            html = page.content()
+                except Exception:
+                    pass
+
+                nxt = page.locator("nav.df-pager button:has-text('Next')").first
+                if nxt.count() == 0 or nxt.is_disabled():
+                    break
+                nxt.click(timeout=5000)
+                page.wait_for_timeout(2500)
         finally:
             browser.close()
-    docs = parse_south_africa(html)
-    if expected and len(docs) != expected:
-        print(f"    South Africa WARNING: parsed {len(docs)} but site reports {expected}")
+
+    docs = dedupe(all_docs)
+    docs.sort(key=lambda d: (lambda m: (int(m.group(2)), int(m.group(1))) if m else (0, 0))(
+        re.search(r"ZA-S(\d+)-(\d+)", d["doc_id"])), reverse=True)
+
+    # Got fewer than the site says? Treat as failed so it gets retried
+    if expected and len(docs) < expected:
+        print(f"    South Africa WARNING: got {len(docs)} of {expected} -- treating as failed")
+        return {}
+
     print(f"    South Africa: {len(docs)} SUP documents")
     return {"South Africa": {"region": "Africa", "code": "ZA", "docs": docs}}
 
@@ -2313,30 +2326,107 @@ def _egypt_effdate(token):
     except Exception:
         return None
 
-def parse_egypt(html):
-    soup = BeautifulSoup(html, "html.parser")
-    docs, seen = [], set()
-    for a in soup.find_all("a", href=True):
-        container = a.find_parent(["p", "span", "td", "li", "div"]) or a
-        ctx = norm(container.get_text(" ", strip=True))
-        if not re.search(r"AIP\s+AIRAC\s+SUP", ctx, flags=re.IGNORECASE):
-            continue
-        m = re.search(r"SUP\s+NR\s+(\d{1,3})/(\d{2,4})", ctx, flags=re.IGNORECASE)
+def _egypt_sharepoint_index():
+    # Looks through the synced SharePoint "Supplement" folder (AIRAC + Non AIRAC, every year)
+    # and builds a lookup like:  "EG-SUP-01-2026" -> {link, subject, effective date}
+    # File names look like: HE_SUP_2026_01_en.pdf  (year first, then SUP number)
+    from urllib.parse import quote
+
+    local = getattr(CFG, "EGYPT_SP_LOCAL", "")
+    web   = getattr(CFG, "EGYPT_SP_WEB", "").rstrip("/")
+    index = {}
+
+    # If the folder isn't synced on this PC, just skip -- Egypt still works like before
+    if not local or not Path(local).exists():
+        print("    Egypt: SharePoint folder not found -- keeping website link only")
+        return index
+
+    for pdf in Path(local).rglob("*.pdf"):
+        m = re.match(r"HE_SUP_(\d{4})_(\d{1,3})", pdf.name, flags=re.IGNORECASE)
         if not m:
-            continue
-        number = m.group(1).zfill(2); yy = m.group(2)
-        year = "20" + yy if len(yy) == 2 else yy
-        doc_id = f"EG-SUP-{number}-{year}"
-        if doc_id in seen:
-            continue
-        seen.add(doc_id)
-        href = a["href"].strip().replace(" ", "%20")
-        full_url = href if href.startswith("http") else urljoin(EGYPT_BASE, href)
-        eff = _egypt_effdate(ctx)
-        docs.append({"doc_id": doc_id, "title": f"AIRAC SUP {number}/{year}",
-                     "url": full_url, "published_date": "",
-                     "effective_date": str(eff) if eff else "",
-                     "valid_from": str(eff) if eff else "", "valid_to": ""})
+            continue   # not a SUP file (e.g. checklist or other docs)
+        doc_id = f"EG-SUP-{m.group(2).zfill(2)}-{m.group(1)}"   # same ID format as the checklist
+
+        # Build the SharePoint link from where the file sits inside the folder
+        # e.g. "Non AIRAC/2026/HE_SUP_2026_01_en.pdf"
+        rel = pdf.relative_to(local).as_posix()
+        url = f"{quote(web, safe=':/')}/{quote(rel)}" if web else str(pdf)
+
+        # Read page 1 of the PDF to get the subject and the effective date.
+        # Page 1 looks like: "AIP SUPPLEMENT 1/26 01 JAN 2026 ... SUPPLEMENT TO THE AIP A.R.E ENR Cairo FIR ( HECC )"
+        subject, eff = "", None
+        try:
+            from pypdf import PdfReader
+            text = norm(PdfReader(str(pdf)).pages[0].extract_text() or "")
+
+            dm = re.search(r"AIP\s+SUPPLEMENT\s+\d+\s*/\s*\d+\s+(\d{1,2}\s+[A-Za-z]{3}\s+\d{4})", text)
+            if dm:
+                eff = _egypt_effdate(dm.group(1))
+
+            sm = re.search(r"SUPPLEMENT\s+TO\s+THE\s+AIP\s+A\.R\.E\.?\s+(.{3,80}?\(\s*HE[A-Z]{2}\s*\))", text)
+            if sm:
+                subject = norm(sm.group(1))
+        except Exception:
+            pass   # PDF unreadable or pypdf missing -> we still keep the link
+
+        # If the same SUP is in two folders, keep the first one found
+        if doc_id not in index:
+            index[doc_id] = {"url": url, "subject": subject,
+                             "effective_date": str(eff) if eff else ""}
+
+    print(f"    Egypt: {len(index)} SUP PDFs found in SharePoint")
+    return index
+
+def parse_egypt(html):
+    # The Egypt page has NO SUP links anymore. It only has a text line:
+    #   "CHECKLIST OF AIP SUP 05/03 20/07 10/14 31/22 08 09 10 11 12/24 31/25 01 02 ... 45/26"
+    # Numbers WITHOUT a year belong to the next number that HAS a year.
+    #   e.g. "08 09 10 11 12/24" = SUP 08, 09, 10, 11, 12 of 2024
+    text = norm(BeautifulSoup(html, "html.parser").get_text(" "))
+
+    # Take the text between "CHECKLIST OF AIP SUP" and the AIC checklist (or end of box)
+    # \s* = space is optional, because the site writes "CHECKLISTOF AIC" (no space)
+    m = re.search(r"CHECKLIST\s*OF\s*AIP\s*SUP\s*:?\s*(.*?)(?=CHECKLIST\s*OF\s*AIC|Egypt\s+AIP|$)",
+                  text, flags=re.IGNORECASE)
+    if not m:
+        return []
+
+    docs, pending = [], []
+    for tok in re.findall(r"\d{1,3}(?:\s*/\s*\d{2,4})?", m.group(1)):
+        if "/" in tok:
+            # This number has a year -> close the group with that year
+            num, yy = [x.strip() for x in tok.split("/")]
+            pending.append(num)
+            year = "20" + yy if len(yy) == 2 else yy
+            for n in pending:
+                n = n.zfill(2)
+                docs.append({"doc_id": f"EG-SUP-{n}-{year}",
+                             "title": f"AIP SUP {n}/{year}",
+                             "url": "https://www.nansceg.net/ais.html",   # no PDF links on the site
+                             "published_date": "", "effective_date": "",
+                             "valid_from": "", "valid_to": ""})
+            pending = []
+        else:
+            # No year yet -> wait for the next number that has one
+            pending.append(tok)
+
+    docs = dedupe(docs)
+
+    # The website checklist decides WHICH SUPs are current.
+    # SharePoint only adds the PDF link, subject and effective date to each one.
+    sp = _egypt_sharepoint_index()
+    for d in docs:
+        info = sp.get(d["doc_id"])
+        if info:
+            d["url"] = info["url"]                      # SharePoint PDF link instead of the website page
+            if info["subject"]:
+                d["title"] = f"{d['title']} - {info['subject']}"
+            d["effective_date"] = info["effective_date"]
+            d["valid_from"]     = info["effective_date"]
+        else:
+            # On the checklist but no PDF in SharePoint yet -> the team needs to upload it
+            d["note"] = "Not in SharePoint yet"
+
     docs.sort(key=lambda d: (lambda m: (int(m.group(2)), int(m.group(1))) if m else (0, 0))(
         re.search(r"EG-SUP-(\d+)-(\d+)", d["doc_id"])), reverse=True)
     return docs
@@ -2351,6 +2441,9 @@ def _de_fetch(u):
     try:
         resp = _requests_get_with_retry(u, headers=HEADERS, timeout=30)
         resp.raise_for_status()
+        # DFS pages are UTF-8 but don't say so, so requests guesses wrong
+        # (ü became "Ã¼"). Tell it the right encoding before reading the text.
+        resp.encoding = "utf-8"
         return resp.text, resp.url
     except Exception as e:
         if playwright_available():
@@ -2439,6 +2532,203 @@ def scrape_germany(src):
     print(f"    Germany: {len(docs)} SUP documents")
     return {"Germany": {"region": "Europe", "code": "DE", "docs": docs}}
 
+# =============================================================
+#  INDIA (new AAI site, Nov 2026) -- table loaded by JavaScript,
+#  pages change with a "Next" button, no PDF links in the page
+# =============================================================
+
+def parse_india_new(html):
+    # Reads one page of the new India table.
+    # Columns: Sr. No. | Title | Effective Date | Addendum / Remarks | Action
+    soup = BeautifulSoup(html, "html.parser")
+    docs = []
+    for tr in soup.select("table tbody tr"):
+        tds = tr.find_all("td")
+        if len(tds) < 3:
+            continue
+
+        # Serial number like "212/2026" -- skip any row that doesn't have one
+        serial = norm(tds[0].get_text(" ", strip=True))
+        m = re.fullmatch(r"(\d{1,4})/(\d{4})", serial)
+        if not m:
+            continue
+
+        # Title is inside div.title_html_render (this skips the red "New" badge)
+        title_div = tds[1].find("div", class_="title_html_render")
+        title = norm((title_div or tds[1]).get_text(" ", strip=True))
+
+        # Effective date like "26 Nov 2026"
+        _, eff = extract_dates(tds[2].get_text(" ", strip=True))
+
+        # Addendum / Remarks, e.g. "Cancelled (NOTAM G1313/26)" -- "-" means empty
+        remark = norm(tds[3].get_text(" ", strip=True)) if len(tds) > 3 else ""
+        if remark == "-":
+            remark = ""
+
+        docs.append({
+            "doc_id":         f"IN-SUP-{m.group(1)}-{m.group(2)}",   # e.g. IN-SUP-212-2026
+            "title":          f"{serial} - {title}",
+            "url":            "https://aim-india.aai.aero/aip-supplements",  # site has no direct PDF link
+            "effective_date": str(eff) if eff else "",
+            "valid_from":     str(eff) if eff else "",
+            "valid_to":       "",
+            "note":           remark,
+        })
+    return docs
+
+
+INDIA_YEARS_BACK = 3   # current year + 2 previous years (2026 -> 2026, 2025, 2024)
+
+# The Year dropdown = the <select> that has an "All Years" option
+# (the page also has a hidden language <select> first, so ".first" picked the wrong one)
+INDIA_YEAR_SELECT = "select.form-select:has(option:text-is('All Years'))"
+
+def _scrape_india_year(page, base_url, year):
+    # Scrapes ONE year of India SUPs, page by page.
+    # Returns (docs, ok). ok=False means the year was only partly scraped.
+    from playwright.sync_api import TimeoutError as PWTimeout
+
+    url = f"{base_url}?year={year}"   # the site filters by year using this URL option
+    print(f"    India {year}: {url}")
+    _goto_with_retry(page, url, timeout=60000, wait_until="domcontentloaded")
+
+    try:
+        page.wait_for_selector("td div.title_html_render", timeout=30000)
+    except PWTimeout:
+        # No rows for this year (e.g. early January before any new SUP) -- not an error
+        print(f"    India {year}: no rows found")
+        return [], True
+
+    # Backup: if the Year dropdown didn't switch from the URL, pick the year in the dropdown
+    try:
+        sel = page.locator(INDIA_YEAR_SELECT).first   # the Year dropdown, not the language one
+        if sel.count() > 0 and sel.input_value() != str(year):
+            sel.select_option(value=str(year), timeout=5000)   # timeout = never hang again
+            page.wait_for_timeout(3000)
+    except Exception:
+        pass
+
+
+    # "Showing 1 to 10 of N entries" -> how many pages this year has
+    expected, total_pages = None, None
+    m = re.search(r"Showing\s+\d+\s+to\s+(\d+)\s+of\s+(\d+)\s+entries", page.inner_text("body"))
+    if m:
+        per_page, expected = int(m.group(1)), int(m.group(2))
+        total_pages = -(-expected // per_page)   # round up
+        print(f"    India {year}: site reports {expected} entries -> {total_pages} pages")
+
+    docs, seen_first = [], set()
+    for page_num in range(1, (total_pages or 60) + 1):
+        page.wait_for_timeout(500)
+        page_docs = parse_india_new(page.content())
+        if not page_docs or page_docs[0]["doc_id"] in seen_first:
+            break   # empty or repeated page = stop
+        seen_first.add(page_docs[0]["doc_id"])
+        docs.extend(page_docs)
+        print(f"    India {year} page {page_num}: {len(page_docs)} docs (running total: {len(docs)})")
+
+        if total_pages and page_num >= total_pages:
+            break
+
+        # Click "Next" and wait until the first serial number changes
+        nxt = page.locator("div.pagination-wrapper button:has-text('Next')").first
+        if nxt.count() == 0 or nxt.is_disabled():
+            break
+        before = page.locator("table tbody tr td").first.inner_text().strip()
+        nxt.click(timeout=5000)
+        try:
+            page.wait_for_function(
+                """(b) => {
+                    const c = document.querySelector('table tbody tr td');
+                    return c && c.innerText.trim() !== b;
+                }""",
+                arg=before, timeout=15000)
+        except Exception:
+            print(f"    India {year} page {page_num}: could not go to next page")
+            break
+
+    # Fewer ROWS than the site says = partial scrape -> report as failed.
+    # (Count rows, not unique docs, because the site lists some serials twice.)
+    if expected and len(docs) < expected:
+        print(f"    India {year} WARNING: read {len(docs)} of {expected} rows")
+        return docs, False
+
+    # Some serial numbers appear twice on the India site:
+    #   - same serial + same title      -> real duplicate row, keep one
+    #   - same serial + different title -> two different SUPs, keep both
+    #     (2nd gets a short tag from its title, so its ID stays the same every run)
+    unique, seen = [], {}
+    for d in docs:
+        if d["doc_id"] not in seen:
+            seen[d["doc_id"]] = d["title"]
+            unique.append(d)
+        elif seen[d["doc_id"]] != d["title"]:
+            print(f"    India: serial {d['doc_id']} used twice with different titles -- keeping both")
+            d["doc_id"] += "-" + hashlib.md5(d["title"].encode()).hexdigest()[:4]
+            unique.append(d)
+        else:
+            print(f"    India: exact duplicate row {d['doc_id']} -- skipped")
+    return unique, True
+
+
+def scrape_india(url):
+    # Scrapes India for the current year + previous years (see INDIA_YEARS_BACK).
+    # If any year is only partly scraped, the whole India source counts as failed and gets retried.
+    from playwright.sync_api import sync_playwright
+
+    base_url = url.split("?")[0]   # drop any ?year=... already in the config URL
+    all_docs = []
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
+        page = browser.new_page()
+        page.set_extra_http_headers({"User-Agent": HEADERS["User-Agent"]})
+        try:
+            # Read every year from the site's Year dropdown (2026, 2025, 2024, 2011...)
+            # so ALL years are scraped, and new years get picked up automatically.
+            years = []
+            try:
+                _goto_with_retry(page, base_url, timeout=60000, wait_until="domcontentloaded")
+                # Wait until the Year dropdown has real years in it.
+                # The site first shows only "All Years" and adds 2026, 2025... a moment later,
+                # so reading straight away gave an empty list.
+                page.wait_for_function(
+                    """() => {
+                        for (const s of document.querySelectorAll('select')) {
+                            const vals = [...s.options].map(o => o.value);
+                            if (vals.some(v => /^\\d{4}$/.test(v))) return true;
+                        }
+                        return false;
+                    }""",
+                    timeout=30000)
+                # Read the year values from the dropdown that has "All Years"
+                values = page.locator(INDIA_YEAR_SELECT).first.locator("option") \
+                             .evaluate_all("els => els.map(e => e.value)")
+                years = [int(v) for v in values if re.fullmatch(r"\d{4}", v.strip())]
+            except Exception as e:
+                print(f"    India: could not read Year dropdown ({e})")
+            if not years:
+                print("    India: no years found in dropdown -- using backup year list")   # NEW
+                # Backup if the dropdown can't be read: last few years from today's date
+                this_year = date.today().year
+                years = [this_year - i for i in range(INDIA_YEARS_BACK)]
+            print(f"    India: scraping years {years}")
+
+            for y in years:
+                docs, ok = _scrape_india_year(page, base_url, y)
+                if not ok:
+                    print(f"    India: {y} incomplete -- treating India as failed")
+                    return []   # empty = failed -> it will be retried, snapshot stays safe
+                all_docs.extend(docs)
+        finally:
+            browser.close()
+
+    docs = dedupe(all_docs)
+    # Newest first: year desc, then serial desc
+    docs.sort(key=lambda d: (lambda m: (int(m.group(2)), int(m.group(1))) if m else (0, 0))(
+        re.search(r"IN-SUP-(\d+)-(\d+)", d["doc_id"])), reverse=True)
+    print(f"    India: {len(docs)} total documents")
+    return docs
+
 
 def scrape(src):
     url        = src["url"]
@@ -2496,6 +2786,17 @@ def scrape(src):
                 print(f"    Playwright error: {e}")
         print("    WARNING: Playwright not available for Indonesia")
         return []
+
+    # India (new site) needs JavaScript + clicking the "Next" button
+    if "aim-india" in url:
+        if playwright_available():
+            try:
+                return scrape_india(url)
+            except Exception as e:
+                print(f"    Playwright error: {e}")
+        print("    WARNING: Playwright not available for India")
+        return []
+    
     
     # Argentina needs Serie A + solo vigentes + DataTables pagination.
     if src.get("id") == "argentina_anac":
@@ -2651,6 +2952,15 @@ def diff(old, new_docs, source_id=""):
         new_effective = n.get("effective_date", "")
         effective_changed = bool(old_effective and new_effective and old_effective != new_effective)
 
+        # Germany: a SUP can keep the same number and title but gain or lose pages.
+        # We compare the page COUNT, not the page URLs, because DFS changes the
+        # URLs (2026OCT29/... hashes) every cycle even when nothing really changed.
+        if source_id == "germany_dfs_DE":
+            page_count_changed = str(o.get("page_count", "")) != str(n.get("page_count", ""))
+            if title_changed or page_count_changed:
+                updated.append({"old": o, "new": n})
+            continue
+
         if source_id == "canada_navcanada":
             if title_changed or effective_changed:
                 updated.append({"old": o, "new": n})
@@ -2659,23 +2969,33 @@ def diff(old, new_docs, source_id=""):
         if title_changed or expiry_changed:
             updated.append({"old": o, "new": n})
 
-    # Flag only newly expired docs since the previous snapshot.
-    # This avoids repeating the same historical expired set on every run.
+    # A doc is "newly expired" when its valid_to is now in the past AND the
+    # previous snapshot had NOT already recorded it as expired.
+    #
+    # We can't compare is_expired(old) vs is_expired(new): both evaluate against
+    # date.today(), so for an unchanged doc they're always equal and nothing ever
+    # fires. Instead we persist an "_expired_seen" flag on each doc (below) so the
+    # next run knows whether it was already reported.
     expired = []
+
+    # docs present in BOTH snapshots: fire once, when they cross valid_to
     for i in sorted(old_ids & new_ids):
-        old_doc = old_map[i]
         new_doc = new_map[i]
-        if (not is_expired(old_doc)) and is_expired(new_doc):
+        already_seen = bool(old_map[i].get("_expired_seen"))
+        if is_expired(new_doc) and not already_seen:
             expired.append(new_doc)
 
-    # Also include brand-new docs that already appear expired on first sight.
-    # Only calculate expired AFTER first run
-    if old_ids:   # <-- this means NOT first run
-        for i in sorted(old_ids & new_ids):
-            old_doc = old_map[i]
-            new_doc = new_map[i]
-            if (not is_expired(old_doc)) and is_expired(new_doc):
-                expired.append(new_doc)
+    # brand-new docs that arrive already expired (skip on the very first run)
+    if old_ids:
+        for i in sorted(new_ids - old_ids):
+            if is_expired(new_map[i]):
+                expired.append(new_map[i])
+
+    # Stamp the current expiry state onto every doc so the NEXT run can tell
+    # what was already reported. (Only title + valid_to are compared for
+    # "updated", so this extra key never causes false-positive updates.)
+    for d in new_docs:
+        d["_expired_seen"] = is_expired(d)
 
     return {
         "added":   added,
@@ -2769,12 +3089,14 @@ def write_section(ws, row, title, rows, headers, color):
     return row + 1
 
 
-def generate_excel(all_results, run_time):
+def generate_excel(all_results, run_time, filename="AIP_Monitor_Latest.xlsx", save_dated=True):
+    # filename   = name of the report file (normal runs keep using AIP_Monitor_Latest.xlsx)
+    # save_dated = False for retry-only runs, so today's full dated copy is not overwritten
     output_dir = resolve_storage_dir(CFG.OUTPUT_DIR)
     output_dir.mkdir(parents=True, exist_ok=True)
     # Always overwrite the same "Latest" file so you don't get a new file every run.
     # A dated copy is also saved only when there are actual changes.
-    filepath = output_dir / "AIP_Monitor_Latest.xlsx"
+    filepath = output_dir / filename   # uses the name passed in (default is the same as before)
     wb = Workbook()
 
     # ----------------------------------------------------------
@@ -2836,6 +3158,7 @@ def generate_excel(all_results, run_time):
         is_indonesia = "iwish.kemenhub.go.id" in res["source_url"]
         is_argentina = "ais.anac.gob.ar"      in res["source_url"]
         is_south_africa = "caa.co.za"         in res["source_url"]
+        is_germany   = "aip.dfs.de"           in res["source_url"]
 
         ws2.merge_cells("A1:F1")
         ws2["A1"].value     = sanitize(f"{res['source_name']}  -  {TODAY}")
@@ -2958,6 +3281,14 @@ def generate_excel(all_results, run_time):
                     "YES" if o.get("published_date", "") != n.get("published_date", "") else "-",
                     n["url"]
                 ])
+            elif is_germany:
+                updated_rows.append([
+                    n["doc_id"], o["title"], n["title"],
+                    "YES" if o["title"] != n["title"] else "-",
+                    o.get("page_count", ""), n.get("page_count", ""),
+                    "YES" if o.get("page_count", "") != n.get("page_count", "") else "-",
+                    n["url"]
+                ])
             elif is_south_africa:
                 updated_rows.append([
                     n["doc_id"], o["title"], n["title"],
@@ -2995,6 +3326,13 @@ def generate_excel(all_results, run_time):
                 updated_rows,
                 ["Doc ID", "Old Title", "New Title", "Old Publication Date", "New Publication Date", "Publication Changed?", "URL"],
                 COLORS["updated"])
+        elif is_germany:
+            row = write_section(ws2, row,
+                f"UPDATED  ({len(d['updated'])})",
+                updated_rows,
+                ["Doc ID", "Old Title", "New Title", "Title Changed?",
+                 "Old Pages", "New Pages", "Pages Changed?", "URL"],
+                COLORS["updated"])
         elif is_south_africa:
             row = write_section(ws2, row,
                 f"UPDATED  ({len(d['updated'])})",
@@ -3012,12 +3350,6 @@ def generate_excel(all_results, run_time):
                 COLORS["updated"])
 
         # EXPIRED — only for France and Australia (India has no expiry dates)
-        if not (is_india or is_argentina):
-            row = write_section(ws2, row,
-                f"EXPIRED  ({len(d['expired'])})",
-                [[x["doc_id"], x["title"], x["valid_from"], x["valid_to"], x["url"]] for x in d["expired"]],
-                ["Doc ID", "Document Title", "Valid From", "Expired On", "URL"],
-                COLORS["expired"])
                 # EXPIRED — not for India / Argentina (no expiry dates there)
         if is_south_africa:
             row = write_section(ws2, row,
@@ -3046,7 +3378,7 @@ def generate_excel(all_results, run_time):
         len(r["diff"]["deleted"]) + len(r["diff"]["updated"]) + len(r["diff"]["expired"]) > 0
         for r in all_results
     )
-    if real_changes:
+    if real_changes and save_dated:   # retry-only runs skip the dated copy
         dated_path = output_dir / f"AIP_Monitor_{TODAY.strftime('%Y%m%d')}.xlsx"
         try:
             wb.save(dated_path)
@@ -3184,96 +3516,230 @@ def send_email(all_results, excel_path, run_time):
     except Exception as e:
         print(f"[Email] Failed: {e}")
 
-
 # =============================================================
 #  MAIN RUN
 # =============================================================
 
-def run():
+# How many extra tries a failed source gets in the same run,
+# and how many seconds to wait before each round of retries.
+# You can override these in config.py if you want (optional).
+RETRY_ROUNDS  = getattr(CFG, "RETRY_ROUNDS", 2)
+RETRY_WAIT    = getattr(CFG, "RETRY_WAIT_SECONDS", 20)
+
+# File that remembers which sources still failed after all retries
+FAILED_FILE   = BASE_DIR / "failed_sources.json"
+
+
+def empty_diff(total=0):
+    # A "no changes" result. Used when a source failed, so the report
+    # does NOT show fake deletions (e.g. South Africa "-52 deleted").
+    return {"added": [], "deleted": [], "updated": [], "expired": [], "total": total}
+
+
+def fetch_source(src):
+    # Scrapes ONE source and tells us whether it worked.
+    # Returns (data, ok)
+    #   data = list of docs (single source) or {country: payload} (multi-country)
+    #   ok   = True if we actually got documents, False if it failed or got 0 docs
+    if src.get("multi_country"):
+        try:
+            parsed = scrape_multi(src)
+        except Exception as e:
+            print(f"  ERROR: {e}")
+            parsed = {}
+        # Multi-country source worked if at least one country got documents
+        ok = any(len(p.get("docs", [])) > 0 for p in parsed.values())
+        return parsed, ok
+
+    try:
+        docs = scrape(src)
+    except Exception as e:
+        print(f"  ERROR: {e}")
+        docs = []
+    # Single source worked only if we found documents
+    return docs, bool(docs)
+
+
+def build_results(src, data, ok):
+    # Compares scraped docs with the saved snapshot and builds report rows.
+    # This is the same logic as before; failed sources are now handled separately.
+    results = []
+
+    # ---- MULTI-COUNTRY sources ----
+    if src.get("multi_country"):
+        if not ok:
+            # Still failed after retries: show a FAILED row, no fake changes
+            print(f"  [{src['country']}] FAILED -- no changes recorded, snapshot kept")
+            results.append({
+                "source_id":   src["id"],
+                "source_name": f"{src['name']}  (FAILED - not scraped)",
+                "source_url":  src["url"],
+                "country":     src["country"],
+                "region":      src.get("region", ""),
+                "diff":        empty_diff(0),
+            })
+            return results
+
+        for country in sorted(data.keys()):
+            payload = data[country]
+            docs = payload.get("docs", [])
+            code = payload.get("code") or re.sub(r"[^A-Za-z0-9]+", "", country)
+            sub_id = f"{src['id']}_{code}"
+
+            old = load_snapshot(sub_id)
+            changes = diff(old, docs, sub_id)
+            print(f"  [{country}] +{len(changes['added'])} added  "
+                  f"-{len(changes['deleted'])} deleted  "
+                  f"~{len(changes['updated'])} updated  "
+                  f"!{len(changes['expired'])} expired")
+
+            if docs:
+                save_snapshot(sub_id, docs)
+            else:
+                print(f"  WARNING: [{country}] 0 docs -- snapshot not updated")
+
+            results.append({
+                "source_id":   sub_id,
+                "source_name": f"{src['name'].split(' - ')[0]} - {country}",
+                "source_url":  src["url"],
+                "country":     country,
+                "region":      payload.get("region", src.get("region", "")),
+                "diff":        changes,
+            })
+        return results
+
+    # ---- SINGLE-country sources ----
+    old = load_snapshot(src["id"])
+
+    if not ok:
+        # Still failed after retries: keep old snapshot, report no changes
+        print(f"  [{src['country']}] FAILED -- no changes recorded, snapshot kept")
+        results.append({
+            "source_id":   src["id"],
+            "source_name": f"{src['name']}  (FAILED - not scraped)",
+            "source_url":  src["url"],
+            "country":     src["country"],
+            "region":      src["region"],
+            "diff":        empty_diff(len(old)),
+        })
+        return results
+
+    changes = diff(old, data, src["id"])
+    print(f"  [{src['country']}] +{len(changes['added'])} added  "
+          f"-{len(changes['deleted'])} deleted  "
+          f"~{len(changes['updated'])} updated  "
+          f"!{len(changes['expired'])} expired")
+    save_snapshot(src["id"], data)
+
+    results.append({
+        "source_id":   src["id"],
+        "source_name": src["name"],
+        "source_url":  src["url"],
+        "country":     src["country"],
+        "region":      src["region"],
+        "diff":        changes,
+    })
+    return results
+
+
+def save_failed(failed_ids):
+    # Saves the list of sources that still failed, so --retry-failed can re-run only those.
+    # If nothing failed, the file is deleted.
+    if failed_ids:
+        with open(FAILED_FILE, "w", encoding="utf-8") as f:
+            json.dump(sorted(failed_ids), f, indent=2)
+        print(f"\n  Still failing: {', '.join(sorted(failed_ids))}")
+        print(f"  Saved to {FAILED_FILE.name} -- run:  python aip_monitor.py --retry-failed")
+    elif FAILED_FILE.exists():
+        FAILED_FILE.unlink()
+        print("\n  All sources OK -- cleared failed_sources.json")
+
+
+def load_failed():
+    # Reads the list of failed source ids from the last run
+    if not FAILED_FILE.exists():
+        return []
+    try:
+        with open(FAILED_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return []
+
+
+def run(only_ids=None):
+    # only_ids = None      -> normal run, all sources
+    # only_ids = {ids...}  -> retry run, only these sources
     run_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     sources  = CFG.get_all_sources()
+    if only_ids is not None:
+        sources = [s for s in sources if s["id"] in only_ids]
 
     print(f"\n{'='*60}")
     print(f"  AIP Monitor  --  {run_time}")
     print(f"  Playwright: {playwright_available()}")
-    print(f"  Monitoring {len(sources)} source(s)")
+    print(f"  Monitoring {len(sources)} source(s)" + ("  [RETRY FAILED ONLY]" if only_ids else ""))
     print(f"{'='*60}")
 
-    all_results = []
-
+    # STEP 1: scrape every source once
+    fetched = {}   # source id -> (src, data, ok)
     for src in sources:
         print(f"\n[{src['region']}] {src['country']}  --  {src['name']}")
         print(f"  URL: {src['url']}")
+        data, ok = fetch_source(src)
+        fetched[src["id"]] = (src, data, ok)
 
-        # ---- MULTI-COUNTRY sources (one scrape -> several countries) ----
-        if src.get("multi_country"):
-            try:
-                parsed = scrape_multi(src)      # {country: {"region","code","docs"}}
-            except Exception as e:
-                print(f"  ERROR: {e}")
-                parsed = {}
+    # STEP 2: retry ONLY the ones that failed (successful ones are not touched)
+    for rnd in range(1, RETRY_ROUNDS + 1):
+        failed = [sid for sid, (_, _, ok) in fetched.items() if not ok]
+        if not failed:
+            break
+        print(f"\n{'-'*60}")
+        print(f"  Retry round {rnd}/{RETRY_ROUNDS} for: {', '.join(failed)}")
+        print(f"  Waiting {RETRY_WAIT}s first...")
+        print(f"{'-'*60}")
+        time.sleep(RETRY_WAIT)
+        for sid in failed:
+            src = fetched[sid][0]
+            print(f"\n[RETRY] {src['country']}  --  {src['name']}")
+            data, ok = fetch_source(src)
+            fetched[sid] = (src, data, ok)
+            print(f"  -> {'OK' if ok else 'still failing'}")
 
-            for country in sorted(parsed.keys()):
-                payload = parsed[country]
-                docs = payload.get("docs", [])
-                code = payload.get("code") or re.sub(r"[^A-Za-z0-9]+", "", country)
-                sub_id = f"{src['id']}_{code}"
+    # STEP 3: compare with snapshots and build the report (same order as config)
+    print(f"\n{'='*60}\n  Results\n{'='*60}")
+    all_results = []
+    for src in sources:
+        _, data, ok = fetched[src["id"]]
+        all_results.extend(build_results(src, data, ok))
 
-                old = load_snapshot(sub_id)
-                changes = diff(old, docs, sub_id)
-                print(f"  [{country}] +{len(changes['added'])} added  "
-                      f"-{len(changes['deleted'])} deleted  "
-                      f"~{len(changes['updated'])} updated  "
-                      f"!{len(changes['expired'])} expired")
+    # STEP 4: remember what still failed
+    still_failed = {sid for sid, (_, _, ok) in fetched.items() if not ok}
+    if only_ids is None:
+        save_failed(still_failed)                 # normal run: replace the list
+    else:
+        remaining = set(load_failed()) - (set(only_ids) - still_failed)
+        save_failed(remaining | still_failed)     # retry run: drop the ones that now worked
 
-                if docs:
-                    save_snapshot(sub_id, docs)
-                else:
-                    print(f"  WARNING: [{country}] 0 docs -- snapshot not updated")
-
-                all_results.append({
-                    "source_id":   sub_id,
-                    "source_name": f"{src['name'].split(' - ')[0]} - {country}",
-                    "source_url":  src["url"],
-                    "country":     country,
-                    "region":      payload.get("region", src.get("region", "")),
-                    "diff":        changes,
-                })
-            continue
-
-        # ---- normal SINGLE-country sources ----
-        try:
-            docs = scrape(src)
-        except Exception as e:
-            print(f"  ERROR: {e}")
-            docs = []
-
-        old     = load_snapshot(src["id"])
-        changes = diff(old, docs, src["id"])
-
-        print(f"  +{len(changes['added'])} added  "
-              f"-{len(changes['deleted'])} deleted  "
-              f"~{len(changes['updated'])} updated  "
-              f"!{len(changes['expired'])} expired")
-
-        if docs:
-            save_snapshot(src["id"], docs)
-        else:
-            print("  WARNING: 0 docs found -- snapshot not updated")
-
-        all_results.append({
-            "source_id":   src["id"],
-            "source_name": src["name"],
-            "source_url":  src["url"],
-            "country":     src["country"],
-            "region":      src["region"],
-            "diff":        changes,
-        })
-
-    excel_path = generate_excel(all_results, run_time)
+    # STEP 5: Excel + email
+    if only_ids is None:
+        excel_path = generate_excel(all_results, run_time)
+    else:
+        # Separate file so the full Latest report is NOT overwritten by a partial one
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        excel_path = generate_excel(all_results, run_time,
+                                    filename=f"AIP_Monitor_Retry_{stamp}.xlsx",
+                                    save_dated=False)
     send_email(all_results, excel_path, run_time)
     print(f"\n{'='*60}\n")
 
 
 if __name__ == "__main__":
-    run()
+    if "--retry-failed" in sys.argv:
+        # Re-run ONLY the sources saved in failed_sources.json
+        ids = load_failed()
+        if not ids:
+            print("No failed sources saved -- nothing to retry.")
+        else:
+            run(only_ids=set(ids))
+    else:
+        run()   # normal full run

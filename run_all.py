@@ -1,0 +1,153 @@
+# =============================================================
+#  run_all.py  --  runs EVERYTHING in one go and sends ONE email
+#
+#    1. aip_monitor.py      -> main 17 sources   (its own Excel)
+#    2. aip_monitor_new.py  -> Saudi, Korea, Malaysia, Taiwan, Singapore, Japan (its own Excel)
+#    3. ONE email to the team: combined summary table + BOTH Excel files attached
+#
+#  aip_monitor.py and aip_monitor_new.py are NOT changed.
+#  Their own emails are switched off (in memory only) while run_all.py runs,
+#  so the team gets just this one combined email.
+#
+#  Run:
+#    python run_all.py
+# =============================================================
+
+import traceback
+from datetime import datetime
+from pathlib import Path
+
+import config as CFG
+import aip_monitor
+import aip_monitor_new
+
+# Collected from both tools: (results list, excel path)
+collected = {"main": None, "new": None}
+
+
+# ---------- catch each tool's results instead of letting it send its own email ----------
+
+def _catch_main(all_results, excel_path, run_time):
+    # Replaces aip_monitor.send_email for this run only
+    collected["main"] = (all_results, excel_path)
+    print("[run_all] Main tool finished -- email held for the combined email")
+
+def _catch_new(all_results, excel_path, run_time):
+    # Replaces aip_monitor_new.send_report for this run only
+    collected["new"] = (all_results, excel_path)
+    print("[run_all] New-countries tool finished -- email held for the combined email")
+
+
+aip_monitor.send_email = _catch_main
+aip_monitor_new.send_report = _catch_new
+
+
+# ---------- the ONE combined email ----------
+
+def send_combined_email(run_time):
+    cfg = getattr(CFG, "EMAIL", {})
+    if not cfg.get("enabled"):
+        print("[Email] Disabled in config.py")
+        return
+    team = getattr(CFG, "TEAM", [])
+    recipients = [m["email"] for m in team]
+    if not recipients:
+        print("[Email] No recipients in TEAM list")
+        return
+
+    # Put both result lists together (main tool first, then new countries)
+    rows, attachments = [], []
+    for key, label in (("main", "Main monitor"), ("new", "New countries")):
+        part = collected.get(key)
+        if not part:
+            rows.append({"region": "-", "country": f"{label}: DID NOT RUN (see log)",
+                         "diff": {"total": 0, "added": [], "deleted": [], "updated": [], "expired": []}})
+            continue
+        results, path = part
+        rows.extend(results)
+        if path and Path(path).exists():
+            attachments.append(str(Path(path).resolve()))
+
+    def n(r, k):
+        return len(r["diff"].get(k, []))
+
+    has_changes = any(n(r, "added") + n(r, "deleted") + n(r, "updated") + n(r, "expired") > 0 for r in rows)
+    status = "Changes Detected" if has_changes else "No Changes"
+    banner = "#92400e" if has_changes else "#14532d"
+
+    def td(v, bg=None, left=False):
+        s = "padding:6px 10px;border:1px solid #ddd;" + ("text-align:left" if left else "text-align:center")
+        if bg and isinstance(v, int) and v > 0:
+            s += f";background:{bg}"
+        return f"<td style='{s}'>{v}</td>"
+
+    table = ""
+    for r in rows:
+        country = f"{r['country']}" + (" <b style='color:#b91c1c'>(FAILED)</b>" if "FAILED" in r.get("source_name", "") else "")
+        table += ("<tr>" + td(r.get("region", ""), left=True) + td(country, left=True)
+                  + td(r["diff"].get("total", 0))
+                  + td(n(r, "added"), "#bbf7d0") + td(n(r, "deleted"), "#fecaca")
+                  + td(n(r, "updated"), "#fef08a") + td(n(r, "expired"), "#fed7aa")
+                  + td(r.get("run_note", "") or "-", left=True) + "</tr>")
+
+    html = f"""<html><body style="font-family:Arial,sans-serif;font-size:13px;color:#222;max-width:1000px;margin:auto">
+  <div style="background:#1e3a5f;color:white;padding:14px 20px;border-radius:8px 8px 0 0">
+    <h2 style="margin:0">AIP Supplement Monitor - All Countries</h2>
+    <p style="margin:4px 0 0;font-size:12px;opacity:.8">{run_time}</p></div>
+  <div style="background:{banner};color:white;padding:8px 20px;font-weight:bold">{status}</div>
+  <div style="padding:18px 20px;border:1px solid #ddd;border-top:none">
+    <table style="border-collapse:collapse;width:100%;font-size:12px">
+      <tr style="background:#1e3a5f;color:white">
+        <th style="padding:7px">Region</th><th style="padding:7px">Country</th><th style="padding:7px">Total</th>
+        <th style="padding:7px">Added</th><th style="padding:7px">Deleted</th><th style="padding:7px">Updated</th>
+        <th style="padding:7px">Expired</th><th style="padding:7px">Since last run</th></tr>
+      {table}
+    </table>
+    <p style="margin-top:16px">Full details are in the attached Excel reports
+      (main monitor + new countries). Each country sheet lists the exact SUPs added, deleted, updated and expired.</p>
+    <p style="color:#999;font-size:11px;border-top:1px solid #eee;padding-top:10px">Generated by AIP Monitor (run_all.py).</p>
+  </div></body></html>"""
+
+    try:
+        import win32com.client as win32
+        outlook = win32.Dispatch("outlook.application")
+        msg = outlook.CreateItem(0)
+        msg.To = "; ".join(recipients)
+        msg.Subject = f"{cfg.get('subject_prefix', '[AIP Monitor]')} All countries - {status}"
+        msg.HTMLBody = html
+        if cfg.get("from_address", "").strip():
+            try:
+                msg.SentOnBehalfOfName = cfg["from_address"].strip()
+            except Exception:
+                pass
+        for a in attachments:
+            msg.Attachments.Add(a)
+        msg.Send()
+        print(f"[Email] Combined email sent to {len(recipients)} recipient(s) with {len(attachments)} attachment(s)")
+    except Exception as e:
+        print(f"[Email] Failed: {e}")
+
+
+# ---------- main ----------
+
+if __name__ == "__main__":
+    run_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    print(f"\n{'#'*60}\n  RUN ALL  --  {run_time}\n{'#'*60}")
+
+    # 1) Main 17 sources -- if it crashes, the new countries still run
+    try:
+        aip_monitor.run()
+    except Exception:
+        print("[run_all] Main monitor crashed:")
+        traceback.print_exc()
+
+    # 2) New countries
+    try:
+        aip_monitor_new.run()
+    except Exception:
+        print("[run_all] New-countries monitor crashed:")
+        traceback.print_exc()
+
+    # 3) One email with everything
+    send_combined_email(run_time)
+    print(f"\n{'#'*60}\n  RUN ALL finished\n{'#'*60}\n")
