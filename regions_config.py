@@ -30,7 +30,9 @@ REGIONS = {
         "sources": [
             "france_sia", "latvia_lgs", "austria_acg", "naviair",
             "belgium_lux_skeyes", "germany_dfs",
+            "iceland_avians", "finland_fintraffic",
         ],
+
     },
     "Middle East": {
         "team": [],
@@ -38,7 +40,7 @@ REGIONS = {
     },
     "North America": {
         "team": [],
-        "sources": ["canada_navcanada"],
+        "sources": ["canada_navcanada", "cocesna"],
     },
     "South America": {
         "team": [],

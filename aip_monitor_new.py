@@ -51,7 +51,8 @@ MONTHS = {"JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6,
 
 # Country code used in doc IDs (e.g. MY-SUP-49-2026)
 CODES = {"saudi_sans": "SA", "malaysia_caam": "MY", "taiwan_caa": "TW", "korea_koca": "KR",
-         "singapore_caas": "SG", "japan_swim": "JP"}
+         "singapore_caas": "SG", "japan_swim": "JP",
+         "iceland_avians": "IS", "finland_fintraffic": "FI", "cocesna": "CS"}
 
 # Chinese / Japanese / full-width characters (used to keep only the English part of titles)
 CJK = r"[\u2e80-\u2fdf\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]"
@@ -143,7 +144,9 @@ def parse_history(html, base_url, use_site=False):
                       and heading.lower() in t.get_text().lower())
         if not h:
             return []
-        table = h.find_next("table")
+        # Take the first table after the heading that actually has rows.
+        # (Iceland has an EMPTY <table></table> right after "Currently Effective Issue")
+        table = next((t for t in h.find_all_next("table") if t.find("tr")), None)
         if not table:
             return []
         out = []
@@ -164,7 +167,10 @@ def parse_history(html, base_url, use_site=False):
 
     def is_issue(r):
         # An issue link opens an eAIP package (index.html / index-en-XX.html), not a PDF
-        return "index" in r["href"].lower() and not r["href"].lower().endswith(".pdf")
+        # Most sites link to index.html; Iceland links to the issue FOLDER (ends with "/")
+        h = r["href"].lower().strip()
+        return ("index" in h or h.endswith("/")) and not h.endswith(".pdf")
+
 
     current_rows = rows_under("Currently Effective Issue")
     next_rows    = rows_under("Next Issues")
@@ -213,7 +219,8 @@ def parse_sup_table(html, base_url, code):
         if nr_td:
             a = nr_td.find("a", href=True)
             # Taiwan: skip the Chinese copy of the row (link ends in "-zh-TW.html")
-            if a and re.search(r"-zh-[A-Za-z]{2}\.html", a["href"]):
+            # Skip the local-language copy of the row: Taiwan "-zh-TW.html", Iceland "-is-IS.html"
+            if a and re.search(r"-(zh|is)-[A-Za-z]{2}\.html", a["href"]):
                 continue
             label = clean(nr_td.get_text(" "))
             did = sup_id(code, label)
@@ -296,6 +303,8 @@ def check_country(src):
         return check_snapshot_country(src)
     if src.get("mode") == "japan":
         return check_japan_country(src)
+    if src.get("mode") == "static_page":
+        return check_static_country(src)
     from playwright.sync_api import sync_playwright
     code = CODES.get(src["id"], src["id"][:2].upper())
     next_lists = []   # [(next_issue, its SUP list)]
@@ -322,17 +331,27 @@ def check_country(src):
 
             current, previous, next_issues, pdf_sups = parse_history(
                 hist_html, hist_url, src.get("current_from_site", False))
-            if not current or not previous:
+            # Iceland: old issues have NO links -> "no_previous": True in config_new.py
+            # Then we only compare CURRENT -> NEXT issue(s)
+            no_prev = src.get("no_previous", False)
+            if no_prev:
+                previous = None
+            if not current or (not previous and not no_prev):
                 print("    Could not find current and/or previous issue")
                 return None, False
             print(f"    Current : eff {current['date']}  pub {current['pub']}  {current['label'][:50]}")
-            print(f"    Previous: eff {previous['date']}  pub {previous['pub']}  {previous['label'][:50]}")
+            if previous:
+                print(f"    Previous: eff {previous['date']}  pub {previous['pub']}  {previous['label'][:50]}")
+            else:
+                print("    Previous: none (no link on the site) -- comparing CURRENT vs NEXT only")
 
             # 2) SUP list of current + previous issue
             cur_docs = fetch_issue_sups(page, current["url"], code)
             print(f"    Current issue SUPs : {len(cur_docs)}")
-            prev_docs = fetch_issue_sups(page, previous["url"], code)
-            print(f"    Previous issue SUPs: {len(prev_docs)}")
+            prev_docs = []
+            if previous:
+                prev_docs = fetch_issue_sups(page, previous["url"], code)
+                print(f"    Previous issue SUPs: {len(prev_docs)}")
 
             # 3) Optional: SUP list of each NEXT issue
             if src.get("compare_next"):
@@ -351,7 +370,7 @@ def check_country(src):
         finally:
             browser.close()
 
-    if not cur_docs or not prev_docs:
+    if not cur_docs or (previous and not prev_docs):
         print("    0 SUPs in one of the issues -- treating as failed")
         return None, False
 
@@ -372,10 +391,14 @@ def check_country(src):
         print(f"    + separate SUP PDFs -> current total {len(cur_docs)}")
 
 
-    cur_name, prev_name = dname(current["date"]), dname(previous["date"])
+    cur_name = dname(current["date"])
+    prev_name = dname(previous["date"]) if previous else "(none - no link on site)"
 
     # 5) COMPARISON 1: CURRENT vs PREVIOUS
-    old = {d["doc_id"]: d for d in prev_docs}
+    # No previous issue (Iceland): compare current with itself -> nothing added/deleted,
+    # but EXPIRED and "Since last run" still work
+    old = ({d["doc_id"]: d for d in prev_docs} if previous
+           else {d["doc_id"]: dict(d) for d in cur_docs})
     last_run = load_snapshot(src["id"])      # list saved on the LAST RUN
     already_reported = {doc_id for doc_id, d in last_run.items() if d.get("_expired_seen")}
 
@@ -401,8 +424,10 @@ def check_country(src):
     save_snapshot(src["id"], cur_docs)   # keep a copy of the current list (with expired marks)
 
     # Each comparison = its own table block in the Excel sheet
-    blocks = [{"title": f"CURRENT {cur_name}  vs  PREVIOUS {prev_name}",
-               "diff": changes, "show_expired": True}]
+    blocks = []
+    if previous:
+        blocks.append({"title": f"CURRENT {cur_name}  vs  PREVIOUS {prev_name}",
+                       "diff": changes, "show_expired": True})
 
     # 6) COMPARISON 2+: each NEXT issue vs the issue before it (chain, no duplicates)
     # Each expired SUP shown only once: skip ones shown in the current block AND ones reported on earlier runs
@@ -444,7 +469,10 @@ def check_country(src):
                        "expired_title": exp_title})
         before_map  = {d["doc_id"]: dict(d) for d in nx_docs}
         before_name, before_kind = nx_name, "NEXT"
-
+    # No previous AND no next issue -> one empty block, so Excel doesn't show "FAILED"
+    if not blocks:
+        blocks.append({"title": f"CURRENT {cur_name}  -  no next issue published yet",
+                       "diff": changes, "show_expired": True})
     # Expired SUPs that the NEXT issues still list -> add a note on the EXPIRED row
     # (shown once in the current block, not repeated in the next blocks)
     noted = []
@@ -801,6 +829,167 @@ def check_japan_country(src):
         "diff":        combined,
         "blocks":      blocks,
         "run_note":    run_note,
+    }], True
+
+# =============================================================
+#  FINLAND (Fintraffic)  --  one plain HTML table, no issues/history
+#  Read with requests and compared with the last run's snapshot (like Singapore)
+# =============================================================
+
+def _fi_date(d, m, y):
+    # 26, 11, 2026 -> date (None if not a real date)
+    try:
+        return date(int(y), int(m), int(d))
+    except Exception:
+        return None
+
+
+def parse_finland(html, base_url):
+    # Columns: NR/Year | Subject (PDF link) | Validity period
+    # Reads EVERY row in the table, however many there are.
+    # Validity examples: "1.12.2026 - 14.4.2027", "UFN", "FM 26.11.2026 UFN", "5.5. - 30.12.2026"
+    soup = BeautifulSoup(html, "html.parser")
+    docs, seen = [], set()
+    for tr in soup.find_all("tr"):
+        tds = tr.find_all("td")
+        if len(tds) < 3:
+            continue                                  # header row uses <th>
+        num = clean(tds[0].get_text(" "))             # "164/2026"
+        did = sup_id("FI", num)
+        if not did or did in seen:
+            continue
+        seen.add(did)
+        a = tds[1].find("a", href=True) or tds[0].find("a", href=True)
+        title = clean(tds[1].get_text(" "))
+        period = clean(tds[2].get_text(" ")).upper()
+
+        vf = vt = None
+        full = re.findall(r"(\d{1,2})\.(\d{1,2})\.(\d{4})", period)
+        short = re.match(r"(\d{1,2})\.(\d{1,2})\.\s*-\s*(\d{1,2})\.(\d{1,2})\.(\d{4})", period)
+        if short:
+            # "5.5. - 30.12.2026" -> start has no year, use the end year
+            vf = _fi_date(short.group(1), short.group(2), short.group(5))
+            vt = _fi_date(short.group(3), short.group(4), short.group(5))
+        elif "UFN" in period:
+            vf = _fi_date(*full[0]) if full else None   # "FM 26.11.2026 UFN" -> from date only
+        elif len(full) >= 2:
+            vf, vt = _fi_date(*full[0]), _fi_date(*full[1])
+        elif len(full) == 1:
+            vf = _fi_date(*full[0])
+
+        docs.append({
+            "doc_id":     did,
+            "title":      f"{num} - {title}",
+            "url":        full_url(base_url, a["href"]) if a else base_url,
+            "valid_from": str(vf) if vf else "",
+            "valid_to":   str(vt) if vt else "",          # blank = UFN
+            "note":       "UFN" if "UFN" in period else "",
+        })
+    return docs
+
+def parse_cocesna(html, base_url):
+    # COCESNA "SUP Vigentes" page: ONE table for 6 Central American countries
+    # Columns: No. Internacional | Descripcion (PDF link) | Estado (country) | No. Nacional | Año
+    # No validity dates on this page -> only added / deleted / updated are reported
+    soup = BeautifulSoup(html, "html.parser")
+    docs, seen = [], set()
+    for tr in soup.find_all("tr"):
+        tds = tr.find_all("td")
+        if len(tds) < 5:
+            continue
+        num = clean(tds[0].get_text(" "))
+        # Only real SUP rows like "58/26" (skips the filter row with dropdowns)
+        if not re.fullmatch(r"\d{1,3}/\d{2,4}", num):
+            continue
+        did = sup_id("CS", num)                     # 58/26 -> CS-SUP-58-2026
+        if not did or did in seen:
+            continue
+        seen.add(did)
+        a = tds[1].find("a", href=True)
+        title = clean(tds[1].get_text(" "))
+        country = clean(tds[2].get_text(" ")).upper().replace("BELICE", "BELIZE")
+        national = clean(tds[3].get_text(" "))     # country's own number, e.g. 38/2026
+        docs.append({
+            "doc_id":     did,
+            "title":      f"{num} [{country}] (national {national}) - {title}",
+            "url":        full_url(base_url, a["href"]) if a else base_url,
+            "valid_from": "",
+            "valid_to":   "",
+            "note":       country,
+        })
+    return docs
+
+STATIC_PARSERS = {"finland_fintraffic": parse_finland,
+                  "cocesna": parse_cocesna}        # more one-page countries can go here
+
+
+def check_static_country(src):
+    # Opens ONE page with requests, reads the SUP table, compares with the last run
+    import requests
+    try:
+        resp = requests.get(src["url"], headers=HEADERS, timeout=60)
+        resp.raise_for_status()
+        resp.encoding = resp.apparent_encoding     # Finnish letters (ä, ö) read correctly
+    except Exception as e:
+        print(f"    Could not open page ({e})")
+        return None, False
+
+    # Pick this country's reader (e.g. parse_finland) and read the page with it
+    docs = STATIC_PARSERS[src["id"]](resp.text, resp.url)
+    print(f"    SUPs found: {len(docs)}")
+    if not docs:
+        print("    0 SUPs found -- treating as failed")
+        return None, False
+
+    last_run = load_snapshot(src["id"])
+    already_reported = {i for i, d in last_run.items() if d.get("_expired_seen")}
+
+    if last_run:
+        changes = diff(last_run, docs, src["id"])
+        title = "LATEST  vs  LAST RUN"
+        n_new = len(changes["added"]) + len(changes["deleted"]) + len(changes["updated"])
+        run_note = (f"NEW CHANGES SINCE LAST RUN: +{len(changes['added'])} added, "
+                    f"-{len(changes['deleted'])} deleted, ~{len(changes['updated'])} updated"
+                    if n_new else "No changes since the last run")
+    else:
+        changes = empty_changes(len(docs))
+        for d in docs:                     # stamp expiry marks so they're saved in the snapshot
+            try:
+                d["_expired_seen"] = bool(d.get("valid_to")) and date.fromisoformat(d["valid_to"]) < date.today()
+            except Exception:
+                d["_expired_seen"] = False
+        title = "LATEST  -  FIRST RUN (baseline saved)"
+        run_note = "First run - baseline saved (changes will show from the next run)"
+
+    # EXPIRED = still listed but end date passed, each SUP reported only once
+    changes["expired"] = []
+    for d in docs:
+        if d["doc_id"] in already_reported or not d.get("valid_to"):
+            continue
+        try:
+            if date.fromisoformat(d["valid_to"]) < date.today():
+                changes["expired"].append(dict(d))
+        except Exception:
+            pass
+    changes["total"] = len(docs)
+
+    print(f"  [{src['country']}] {title}: +{len(changes['added'])} added  "
+          f"-{len(changes['deleted'])} deleted  ~{len(changes['updated'])} updated  "
+          f"!{len(changes['expired'])} expired")
+    save_snapshot(src["id"], docs)
+
+    block = {"title": title, "diff": changes, "show_expired": True}
+    tag = f"[{title.replace('  ', ' ')}]"
+    combined = empty_changes(len(docs))
+    for kind in ("added", "deleted", "expired"):
+        combined[kind] = [dict(d, title=f"{tag} {d['title']}") for d in changes[kind]]
+    combined["updated"] = [{"old": u["old"], "new": dict(u["new"], title=f"{tag} {u['new']['title']}")}
+                           for u in changes["updated"]]
+
+    return [{
+        "source_id": src["id"], "source_name": src["name"], "source_url": src["url"],
+        "country": src["country"], "region": src["region"],
+        "diff": combined, "blocks": [block], "run_note": run_note,
     }], True
 
 def safe_check(src):
