@@ -22,12 +22,16 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
+from copy import copy
+from openpyxl import load_workbook
+from openpyxl.styles import Font, Alignment
 
 import config as CFG
 import config_new as NCFG
 import regions_config as RCFG
 import aip_monitor
 import aip_monitor_new
+from aip_monitor import fill, border, COLORS   # same colours/borders as the main report
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -131,6 +135,89 @@ def scrape_many(jobs, workers):
             print(f"  >>> [{src['country']}] {'OK' if ok else 'FAILED'}")
     return out
 
+
+# =============================================================
+#  ONE COMBINED EXCEL  --  main + new countries in one file
+# =============================================================
+
+def add_new_rows_to_summary(ws, new_results):
+    # Adds the new-countries rows UNDER the main tool's rows in the same "Summary" sheet.
+    # Main summary columns:  A Region | B Country | C Source | D Total | E Added | F Deleted | G Updated | H Expired
+    # 2 extra columns, filled only for the new countries:  I Ending soon | J Since last run
+    for col, text, w in (("I", "Ending soon", 11), ("J", "Since last run", 48)):
+        cell = ws[f"{col}4"]                  # row 4 = header row of the main summary
+        cell.value = text
+        cell.font = Font(name="Arial", bold=True, size=10, color=COLORS["white"])
+        cell.fill = fill(COLORS["navy"])
+        cell.alignment = Alignment(horizontal="center", wrap_text=True)
+        cell.border = border()
+        ws.column_dimensions[col].width = w
+
+    # Same colours as the main summary when a number is more than 0
+    change_fills = {5: COLORS["added"], 6: COLORS["deleted"], 7: COLORS["updated"],
+                    8: COLORS["expired"], 9: COLORS["updated"]}
+    row = ws.max_row + 1                      # first empty row after the main countries
+    for res in new_results:
+        d = res["diff"]
+        vals = [res["region"], res["country"], res["source_name"], d["total"],
+                len(d["added"]), len(d["deleted"]), len(d["updated"]), len(d["expired"]),
+                len(d.get("ending", [])), res.get("run_note", "")]
+        for c, v in enumerate(vals, 1):
+            cell = ws.cell(row=row, column=c, value=v)
+            cell.font = Font(name="Arial", size=10)
+            cell.border = border()
+            cell.alignment = Alignment(horizontal="center" if 4 <= c <= 9 else "left",
+                                       vertical="center", wrap_text=(c == 10))
+            if c in change_fills and isinstance(v, int) and v > 0:
+                cell.fill = fill(change_fills[c])
+        ws.row_dimensions[row].height = 18
+        row += 1
+
+
+def merge_excels(main_path, new_path, new_results, out_name):
+    # Makes ONE Excel file in the reports folder, e.g. AIP_Monitor_Asia_Pacific_Combined.xlsx
+    #   "Summary" = main countries + new countries in one table
+    #   then every country sheet from both reports
+    # The 2 separate files are not changed (they stay in reports/ as a backup).
+    wb = load_workbook(main_path)                  # start from the main report
+    add_new_rows_to_summary(wb["Summary"], new_results)
+
+    src_wb = load_workbook(new_path)
+    for src in src_wb.worksheets:
+        if src.title == "Summary":
+            continue                               # its rows are already in the main Summary
+        name = src.title
+        if name in wb.sheetnames:                  # same sheet name in both files -> add " (2)"
+            name = f"{name[:26]} (2)"
+        dst = wb.create_sheet(title=name)
+
+        # Copy every cell: value + look (font, colour, border, alignment)
+        for row in src.iter_rows():
+            for c in row:
+                n = dst.cell(row=c.row, column=c.column, value=c.value)
+                if c.has_style:
+                    # styles must be copied one by one (each file keeps its own style list)
+                    n.font, n.fill, n.border = copy(c.font), copy(c.fill), copy(c.border)
+                    n.alignment, n.number_format = copy(c.alignment), c.number_format
+
+        # Copy merged cells, column widths and row heights
+        for rng in src.merged_cells.ranges:
+            dst.merge_cells(str(rng))
+        for col, dim in src.column_dimensions.items():
+            dst.column_dimensions[col].width = dim.width
+        for r, dim in src.row_dimensions.items():
+            dst.row_dimensions[r].height = dim.height
+
+    out = Path(main_path).parent / out_name
+    try:
+        wb.save(out)
+    except PermissionError:
+        # File is open in Excel -> save with the time in the name instead
+        out = out.with_name(f"{out.stem}_{datetime.now():%Y%m%d_%H%M%S}.xlsx")
+        wb.save(out)
+        print(f"  {out_name} was open in Excel, saved as {out.name} instead")
+    print(f"  Combined Excel saved: {out}")
+    return str(out.resolve())
 
 # =============================================================
 #  REGION EMAIL  --  goes to the region's team (or config.py TEAM if empty)
@@ -299,6 +386,13 @@ def run(region, retry_only=False):
     if new_results:
         aip_monitor_new.REPORT_NAME = f"AIP_Monitor_New_{tag}_Latest.xlsx"   # in memory only
         attachments.append(aip_monitor_new.generate_excel_new(new_results, run_time))
+        # Both reports made -> join them into ONE Excel file and attach only that
+    if len(attachments) == 2:
+        try:
+            attachments = [merge_excels(attachments[0], attachments[1], new_results,
+                                        f"AIP_Monitor_{tag}_Combined.xlsx")]
+        except Exception as e:
+            print(f"  Could not combine Excel files ({e}) -- attaching both instead")
 
     # 7) ONE email for this region
     send_region_email(region, main_results + new_results, attachments, run_time)

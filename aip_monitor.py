@@ -1650,36 +1650,47 @@ def _za_cell(row, label):
 
 
 def parse_south_africa(html):
-    # New SACAA table (DataForge plugin, Nov 2026)
+    # SACAA table (new layout, Dec 2026): table.sacaa-dt-table
+    # Columns by position: Name | Description | Validity Period | Note | File
+    # Year rows (2026, 2025...) have one cell only -> skipped
     soup = BeautifulSoup(html, "html.parser")
     docs, seen = [], set()
-    for tr in soup.select("table.df-table tbody tr"):
-        title = _za_cell(tr, "Title")
-        # Skips the year group rows (2021, 2022...) -- they have no "S041-21" style title
-        if not title or not re.match(r"S\d+-\d+", title):
+    for tr in soup.select("table.sacaa-dt-table tbody tr"):
+        tds = tr.find_all("td")
+        if len(tds) < 5:
+            continue                                   # year group row
+        title = norm(tds[0].get_text(" ", strip=True))
+        # Only rows like "S044-26" (also keeps "S100-26 Attachment")
+        if not re.match(r"S\d+-\d+", title):
             continue
-        desc   = _za_cell(tr, "Description")
-        period = _za_cell(tr, "Validity Period").rstrip("`")
-        a = tr.select_one("td[data-label='Download'] a[href]")
-        href = a["href"] if a else ""
+        desc   = norm(tds[1].get_text(" ", strip=True))
+        period = norm(tds[2].get_text(" ", strip=True)).rstrip("`")
+        note   = norm(tds[3].get_text(" ", strip=True))
+        a = tds[4].find("a", href=True)
+        href = a["href"].replace(" ", "%20") if a else ""   # some file names have spaces
 
-        doc_id = "ZA-" + title.upper().replace(" ", "-")   # same ID format as before
+        doc_id = "ZA-" + title.upper().replace(" ", "-")    # same ID format as before
         if doc_id in seen:
             continue
         seen.add(doc_id)
 
-        # Validity like "11 August 2022 - PERM" or "01 OCT 2026 - 14 APR 2027"
-        vf = vt = note = ""
+        # Validity like "11 August 2022 - PERM", "01 OCT 2026 - 14 APR 2027"
+        # or "12 - 19 December 2026" (same month, month/year written once)
+        vf = vt = ""
         pm = re.search(r"(\d{1,2}\s+[A-Za-z]+\s+\d{4})\s*-\s*(PERM|\d{1,2}\s+[A-Za-z]+\s+\d{4})",
                        period, flags=re.IGNORECASE)
+        sm = re.search(r"^(\d{1,2})\s*-\s*(\d{1,2})\s+([A-Za-z]+\s+\d{4})$", period)
         if pm:
             d1 = _za_date(pm.group(1)); vf = str(d1) if d1 else ""
-            if pm.group(2).upper() != "PERM":
-                d2 = _za_date(pm.group(2)); vt = str(d2) if d2 else ""
+            if pm.group(2).upper() == "PERM":
+                note = note or "PERM"
             else:
-                note = "PERM"
-        else:
-            note = period   # e.g. "WITHDRAWN"
+                d2 = _za_date(pm.group(2)); vt = str(d2) if d2 else ""
+        elif sm:
+            d1 = _za_date(f"{sm.group(1)} {sm.group(3)}"); vf = str(d1) if d1 else ""
+            d2 = _za_date(f"{sm.group(2)} {sm.group(3)}"); vt = str(d2) if d2 else ""
+        elif period:
+            note = note or period                      # e.g. "WITHDRAWN"
 
         docs.append({"doc_id": doc_id, "title": f"{title} - {desc}" if desc else title,
                      "url": href, "valid_from": vf, "valid_to": vt, "note": note})
@@ -1716,16 +1727,18 @@ def scrape_south_africa(src):
         try:
             _goto_with_retry(page, url, timeout=90000, wait_until="domcontentloaded")
             try:
-                page.wait_for_selector("table.df-table tbody tr[data-id]", timeout=45000)
+                # New layout: wait until a SUP row with a Download link shows up
+                page.wait_for_selector("table.sacaa-dt-table tbody tr td a[href]", timeout=45000)
             except PWTimeout:
                 print("    South Africa: table did not load")
                 return {}
 
             # Show 100 per page so all SUPs fit on one page
             try:
-                page.select_option("select.df-size", "100")
+                # "Show 10/25/50/100 per page" dropdown (name ends with "_length")
+                page.select_option("select[name$='_length']", "100")
                 page.wait_for_timeout(3000)
-                page.wait_for_selector("table.df-table tbody tr[data-id]", timeout=15000)
+                page.wait_for_selector("table.sacaa-dt-table tbody tr td a[href]", timeout=15000)
             except Exception as e:
                 print(f"    South Africa: could not set 100 per page ({e}) -- will click through pages")
 
@@ -1740,16 +1753,17 @@ def scrape_south_africa(src):
                 print(f"    South Africa page {page_num}: {len(page_docs)} docs (running total: {len(all_docs)})")
 
                 # "Showing 1 to 52 of 52 entries" -> total count
+                # "Showing 1–46 of 46" -> total count
                 try:
-                    m = re.search(r"of\s+(\d+)\s+entries",
-                                  page.locator("div.df-info").first.inner_text(), flags=re.IGNORECASE)
+                    m = re.search(r"of\s+(\d+)",
+                                  page.locator("div.dataTables_info").first.inner_text(), flags=re.IGNORECASE)
                     if m:
                         expected = int(m.group(1))
                 except Exception:
                     pass
-
-                nxt = page.locator("nav.df-pager button:has-text('Next')").first
-                if nxt.count() == 0 or nxt.is_disabled():
+                # Next page arrow; it has class "disabled" on the last page
+                nxt = page.locator("a.paginate_button.next").first
+                if nxt.count() == 0 or "disabled" in (nxt.get_attribute("class") or ""):
                     break
                 nxt.click(timeout=5000)
                 page.wait_for_timeout(2500)
@@ -2341,11 +2355,21 @@ def _egypt_sharepoint_index():
         print("    Egypt: SharePoint folder not found -- keeping website link only")
         return index
 
-    for pdf in Path(local).rglob("*.pdf"):
+    # Files in "Archive" go LAST, so the current copy of a SUP is always used first
+    pdfs = sorted(Path(local).rglob("*.pdf"),
+                  key=lambda p: "archive" in p.as_posix().lower())
+    for pdf in pdfs:
+        # Two file name styles in the folder:
+        #   HE_SUP_2026_01_en.pdf  -> year first, then number
+        #   AIPSUP-10-2014-v2.pdf  -> number first, then year
         m = re.match(r"HE_SUP_(\d{4})_(\d{1,3})", pdf.name, flags=re.IGNORECASE)
-        if not m:
+        m2 = re.match(r"AIPSUP-(\d{1,3})-(\d{4})", pdf.name, flags=re.IGNORECASE)
+        if m:
+            doc_id = f"EG-SUP-{m.group(2).zfill(2)}-{m.group(1)}"
+        elif m2:
+            doc_id = f"EG-SUP-{m2.group(1).zfill(2)}-{m2.group(2)}"
+        else:
             continue   # not a SUP file (e.g. checklist or other docs)
-        doc_id = f"EG-SUP-{m.group(2).zfill(2)}-{m.group(1)}"   # same ID format as the checklist
 
         # Build the SharePoint link from where the file sits inside the folder
         # e.g. "Non AIRAC/2026/HE_SUP_2026_01_en.pdf"
@@ -2359,13 +2383,27 @@ def _egypt_sharepoint_index():
             from pypdf import PdfReader
             text = norm(PdfReader(str(pdf)).pages[0].extract_text() or "")
 
-            dm = re.search(r"AIP\s+SUPPLEMENT\s+\d+\s*/\s*\d+\s+(\d{1,2}\s+[A-Za-z]{3}\s+\d{4})", text)
+            # DATE
+            # New layout: "Effective from 29 OCT 2026"
+            # Old layout: "AIP SUPPLEMENT 20/26 01 JAN 2026" (also "25-26/26" = two SUPs in one PDF)
+            dm = re.search(r"Effective\s+from\s+(\d{1,2}\s+[A-Za-z]{3}\s+\d{4})", text, flags=re.IGNORECASE)
+            if not dm:
+                dm = re.search(r"AIP\s+SUP(?:PLEMENT)?\s+\d+(?:\s*-\s*\d+)?\s*/\s*\d+\s+"
+                               r"(\d{1,2}\s+[A-Za-z]{3}\s+\d{4})", text, flags=re.IGNORECASE)
             if dm:
                 eff = _egypt_effdate(dm.group(1))
 
-            sm = re.search(r"SUPPLEMENT\s+TO\s+THE\s+AIP\s+A\.R\.E\.?\s+(.{3,80}?\(\s*HE[A-Z]{2}\s*\))", text)
+            # SUBJECT
+            # New layout: "~~~SECTION_TITLE~~~ AD : TABA (HETB)- CLOSURE OF RWY 04/22  Till ..."
+            # Old layout: "SUPPLEMENT TO THE AIP A.R.E  AD  Port Said AD (HEPS)"
+            sm = re.search(r"SECTION_TITLE\W*\s*(.{3,100}?)\s+Till\b", text)
             if sm:
                 subject = norm(sm.group(1))
+            else:
+                sm = re.search(r"SUPPLEMENT\s+TO\s+THE\s+AIP\s+A\.R\.E\.?\s+(?:(AD|ENR|GEN)\s+)?"
+                               r"(?:\d+\s*/\s*\d+\s+)?(.{3,80}?\(\s*HE[A-Z]{2}\s*\))", text)
+                if sm:
+                    subject = norm(" ".join(x for x in sm.groups() if x))   # e.g. "AD Port Said AD (HEPS)"
         except Exception:
             pass   # PDF unreadable or pypdf missing -> we still keep the link
 
