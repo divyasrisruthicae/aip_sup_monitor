@@ -52,7 +52,8 @@ MONTHS = {"JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6,
 # Country code used in doc IDs (e.g. MY-SUP-49-2026)
 CODES = {"saudi_sans": "SA", "malaysia_caam": "MY", "taiwan_caa": "TW", "korea_koca": "KR",
          "singapore_caas": "SG", "japan_swim": "JP",
-         "iceland_avians": "IS", "finland_fintraffic": "FI", "cocesna": "CS"}
+         "iceland_avians": "IS", "finland_fintraffic": "FI", "cocesna": "CS", "panama_aac": "PA",
+         "asecna": "AS", "rwanda_asecna": "RW"}
 
 # Chinese / Japanese / full-width characters (used to keep only the English part of titles)
 CJK = r"[\u2e80-\u2fdf\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]"
@@ -919,8 +920,138 @@ def parse_cocesna(html, base_url):
         })
     return docs
 
+def parse_panama(html, base_url):
+    # Panama (AAC) AIS page: plain lists of PDF links, "SUP A" and "SUP C" series
+    # e.g. href="AIP PDF COMPLETO/3. SUPLEMENTOS A/SUP A 2026/SUP A 03-26 MPTO IAP suspendido.pdf"
+    # Old SUPs are commented out in the page (<!-- -->), so they are skipped automatically.
+    # The SUP number is read from the FILE NAME (the link text can be auto-translated by the browser).
+    from urllib.parse import unquote
+    soup = BeautifulSoup(html, "html.parser")
+    docs, seen = [], set()
+    for a in soup.find_all("a", href=True):
+        fname = unquote(a["href"]).replace("\\", "/").split("/")[-1]
+        # Allow a space, dot, "_" or "-" (or nothing) between SUP and the series letter:
+        #   "SUP A 03-26", "SUP C03-26", "SUP.C 02-26"
+        m = re.match(r"SUP[\s._-]*([AC])\s*(\d{1,3})-(\d{2})", fname, re.I)
+        if not m:
+            continue                                   # AMDT, AIC and other links
+        series, num, yy = m.group(1).upper(), int(m.group(2)), m.group(3)
+        did = f"PA-SUP{series}-{num:02d}-20{yy}"       # SUP A 03-26 -> PA-SUPA-03-2026
+        if did in seen:
+            continue
+        seen.add(did)
+        title = clean(a.get_text(" ")) or re.sub(r"\.pdf$", "", fname, flags=re.I)
+        docs.append({
+            "doc_id":     did,
+            "title":      title,
+            "url":        full_url(base_url, a["href"]),
+            "valid_from": "",
+            "valid_to":   "",                          # page has no dates
+            "note":       f"Series {series}",
+        })
+    return docs
+
+# Month names in English AND French (first 3-4 letters), ASECNA mixes both
+_AS_MONTHS = {"JAN": 1, "FEB": 2, "FEV": 2, "FÉV": 2, "MAR": 3, "APR": 4, "AVR": 4,
+              "MAY": 5, "MAI": 5, "JUN": 6, "JUIN": 6, "JUL": 7, "JUIL": 7, "AUG": 8, "AOU": 8, "AOÛ": 8,
+              "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12, "DÉC": 12}
+
+# 2-letter ICAO prefix -> country (to tag each SUP; ASECNA lists 17 countries together)
+_AS_COUNTRY = {"DB": "BENIN", "DF": "BURKINA FASO", "FK": "CAMEROUN", "FE": "CENTRAFRIQUE",
+               "FC": "CONGO", "DI": "COTE D'IVOIRE", "FO": "GABON", "FG": "GUINEE EQUATORIALE",
+               "FM": "MADAGASCAR/COMORES", "GA": "MALI", "GQ": "MAURITANIE", "DR": "NIGER",
+               "GO": "SENEGAL", "FT": "TCHAD", "DX": "TOGO", "GG": "GUINEE BISSAU"}
+
+
+def _as_dates(text):
+    # Finds dates like "December 09, 2026", "April 05th 2027", "Octobre 02, 2025", "Mars 31, 2028"
+    out = []
+    for m in re.finditer(r"([A-Za-zÀ-ÿ]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})", text):
+        name = m.group(1).upper()
+        mon = _AS_MONTHS.get(name[:4]) or _AS_MONTHS.get(name[:3])
+        if mon:
+            try:
+                out.append(date(int(m.group(3)), mon, int(m.group(2))))
+            except ValueError:
+                pass
+    return out
+
+
+def _as_country(text):
+    # Country from the ICAO code in the subject, e.g. "(DFFD)", "DFED -", "BENIN (DB)"
+    for code in re.findall(r"\b(D[BFIRX]|F[CEGKMOT]|G[AGOQ])[A-Z]{0,2}\b", text):
+        if code in _AS_COUNTRY:
+            return _AS_COUNTRY[code]
+    return ""
+
+
+def parse_asecna(html, base_url):
+    # ASECNA SUP page: one list for 17 countries (all NOFs: GO = Dakar, FE, ...)
+    # Row 1: number link "145/A/26GO" + period (sometimes with the subject in the same cell)
+    # Row 2 (some SUPs): subject row
+    # Uses the ENGLISH text (<span class="foreign">), which is what the site shows.
+    soup = BeautifulSoup(html, "html.parser")
+    docs, seen, pending = [], set(), None
+
+    def english(td):
+        sp = td.find("span", class_="foreign") or td.find("span", class_="national") or td
+        return clean(sp.get_text(" "))
+
+    for tr in soup.find_all("tr"):
+        nr = tr.find("td", class_="SupTable-NRYear-td")
+        if nr:
+            pending = None
+            a = nr.find("a", href=True)
+            label = clean(nr.get_text(" "))
+            # "145/A/26GO", "AIRAC 97/A/25GO"  (NOTAM CHECKLIST rows are skipped)
+            m = re.search(r"(\d{1,3})\s*/\s*([A-Z])\s*/\s*(\d{2})\s*([A-Z]{2})", label)
+            if not m or "NOTAM" in label.upper():
+                continue
+            num, series, yy, nof = int(m.group(1)), m.group(2), m.group(3), m.group(4)
+            did = f"AS-{nof}-{series}-{num:03d}-20{yy}"      # e.g. AS-GO-A-145-2026
+            if did in seen:
+                continue
+            seen.add(did)
+            per_td = tr.find("td", class_="SupTable-Period-td")
+            text = english(per_td) if per_td else ""
+            parts = [p.strip() for p in re.split(r"\s+--?\s+", text)]
+            dates = _as_dates(" ".join(parts[:2]))
+            subject = " - ".join(parts[2:]) if len(parts) > 2 else ""
+            perm = "PERM" in " ".join(parts[:2]).upper()
+            vf = dates[0] if dates else None
+            vt = dates[1] if len(dates) > 1 and not perm else None
+            pending = {
+                "doc_id":     did,
+                "title":      f"{label}" + (f" - {subject}" if subject else ""),
+                "url":        full_url(base_url, a["href"]) if a else base_url,
+                "valid_from": str(vf) if vf else "",
+                "valid_to":   str(vt) if vt else "",
+                "note":       "PERM" if perm else "",
+                "_subject":   subject,
+            }
+            docs.append(pending)
+            if subject:
+                pending = None          # subject already in the same row
+            continue
+        # Subject row that belongs to the SUP row just above (only the first one is used)
+        td = tr.find("td")
+        if pending is not None and td and td.find("span", class_="foreign"):
+            subj = english(td)
+            if subj:
+                pending["title"] += f" - {subj}"
+                pending["_subject"] = subj
+            pending = None
+
+    # Add the country at the start of each title so you can filter in Excel
+    for d in docs:
+        c = _as_country(d.pop("_subject"))
+        if c:
+            d["title"] = f"[{c}] {d['title']}"
+    return docs
+
 STATIC_PARSERS = {"finland_fintraffic": parse_finland,
-                  "cocesna": parse_cocesna}        # more one-page countries can go here
+                  "cocesna": parse_cocesna,
+                  "panama_aac": parse_panama,"asecna": parse_asecna}           # more one-page countries can go here
 
 
 def check_static_country(src):

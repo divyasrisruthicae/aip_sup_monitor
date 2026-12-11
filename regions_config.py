@@ -21,7 +21,7 @@ REGIONS = {
         "sources": [
             "india_aai", "australia_airservices", "hongkong_ais", "thailand_caat",
             "indonesia_iwish", "korea_koca", "malaysia_caam", "singapore_caas",
-            "japan_swim", "taiwan_caa",
+            "japan_swim", "taiwan_caa", "asecna", "rwanda_asecna",
         ],
     },
     "Europe": {
@@ -40,7 +40,7 @@ REGIONS = {
     },
     "North America": {
         "team": [],
-        "sources": ["canada_navcanada", "cocesna"],
+        "sources": ["canada_navcanada", "cocesna", "panama_aac"],
     },
     "South America": {
         "team": [],
